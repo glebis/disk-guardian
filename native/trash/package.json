@@ -1,0 +1,29 @@
+{
+  "name": "@disk-guardian/trash",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Minimal N-API addon that moves one item to Trash via NSFileManager trashItemAtURL:resultingItemURL:error:.",
+  "os": [
+    "darwin"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "binding.gyp",
+    "src/trash.mm"
+  ],
+  "gypfile": true,
+  "scripts": {
+    "install": "node-gyp rebuild",
+    "build": "node-gyp rebuild",
+    "test": "node --test addon-check.js"
+  },
+  "devDependencies": {
+    "node-gyp": "^11.0.0"
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "name": "disk-guardian",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.js",
+  "types": "./src/index.d.ts",
+  "bin": {
+    "disk-guardian": "./src/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.js"
+    }
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test",
+    "test:interop": "node --test interop/personal-contracts-receipt.test.js",
+    "verify:live": "node e2e/verify-live.js",
+    "verify:live:observe": "node e2e/verify-live.js --observe",
+    "once": "node src/cli.js once",
+    "status": "node src/cli.js status",
+    "history": "node src/cli.js history",
+    "scan": "node src/cli.js scan",
+    "diagnostics": "node src/cli.js diagnostics",
+    "start": "node src/cli.js run",
+    "service:install": "node scripts/manage-launch-agent.js install",
+    "service:status": "node scripts/manage-launch-agent.js status",
+    "service:uninstall": "node scripts/manage-launch-agent.js uninstall"
+  }
+}

@@ -1,0 +1,114 @@
+import assert from 'node:assert/strict';
+import { generateKeyPairSync } from 'node:crypto';
+import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+
+import { fingerprintPublicKey } from '../src/receipts.js';
+import { ProfileLifecycleReplica, digestProfileLifecycle } from '../src/profile-lifecycle.js';
+import {
+  emptyState,
+  execute,
+  getCapabilityProfile,
+  signProfileLifecycleManifest,
+} from '../../personal-contracts/src/index.js';
+
+function signer() {
+  const { privateKey, publicKey } = generateKeyPairSync('ed25519');
+  const publicKeyFingerprint = fingerprintPublicKey(publicKey);
+  return {
+    privateKey, publicKey, publicKeyFingerprint,
+    keyId: `pc-ed25519-${publicKeyFingerprint.slice(7, 39)}`,
+  };
+}
+
+test('verified lifecycle replica is contiguous and retirement blocks only the exact current identity', async (t) => {
+  const root = await mkdtemp(join(tmpdir(), 'guardian-lifecycle-'));
+  t.after(async () => {
+    const { execFile } = await import('node:child_process');
+    await new Promise((resolve) => execFile('/usr/bin/trash', [root], () => resolve()));
+  });
+  const path = join(root, 'profile-lifecycle.json');
+  const replica = new ProfileLifecycleReplica(path);
+  const authority = signer();
+  const trustedIssuers = { [authority.keyId]: {
+    publicKey: authority.publicKey, publicKeyFingerprint: authority.publicKeyFingerprint,
+  } };
+  const initial = emptyState();
+  const manifest1 = signProfileLifecycleManifest(initial.profileLifecycle, {
+    issuerKeyId: authority.keyId,
+    publicKeyFingerprint: authority.publicKeyFingerprint,
+    privateKey: authority.privateKey,
+  });
+  const accepted1 = await replica.import(manifest1, authority, trustedIssuers);
+  assert.equal(accepted1.manifest.generation, 1);
+  assert.equal((await replica.import(manifest1, authority, trustedIssuers)).digest, accepted1.digest);
+
+  const scan = getCapabilityProfile('guardian.scan.safe', 1);
+  const retired = execute(initial, {
+    type: 'retireCapabilityProfile',
+    profile: { id: scan.id, version: scan.version, digest: scan.digest },
+    expectedGeneration: 1,
+    reason: 'Retire the exact scan profile.',
+  }, { actor: 'owner@example.com', now: '2026-08-08T10:00:00.000Z' });
+  assert.equal(retired.decision.outcome, 'allow');
+  const manifest2 = signProfileLifecycleManifest(retired.state.profileLifecycle, {
+    issuerKeyId: authority.keyId,
+    publicKeyFingerprint: authority.publicKeyFingerprint,
+    privateKey: authority.privateKey,
+  });
+  const fresh = new ProfileLifecycleReplica(join(root, 'fresh-profile-lifecycle.json'));
+  await fresh.import(manifest1, authority, trustedIssuers);
+  await fresh.import(manifest2, authority, trustedIssuers);
+  assert.equal((await fresh.executionState(1, accepted1.digest, scan, trustedIssuers)).state, 'retired',
+    'a fresh Guardian can replay signed history through the retired head');
+  await replica.import(manifest2, authority, trustedIssuers);
+  const scanState = await replica.executionState(1, accepted1.digest, scan, trustedIssuers);
+  assert.equal(scanState.executableNow, false);
+  assert.equal(scanState.state, 'retired');
+
+  await replica.import(manifest1, authority, trustedIssuers);
+  await replica.import(manifest2, authority, trustedIssuers);
+  const fork = signProfileLifecycleManifest({
+    ...initial.profileLifecycle,
+    issuedAt: '1970-01-01T00:00:00.001Z',
+  }, {
+    issuerKeyId: authority.keyId,
+    publicKeyFingerprint: authority.publicKeyFingerprint,
+    privateKey: authority.privateKey,
+  });
+  await assert.rejects(replica.import(fork, authority, trustedIssuers), /rollback|fork/);
+  const other = signer();
+  const wrongKeyManifest = signProfileLifecycleManifest(retired.state.profileLifecycle, {
+    issuerKeyId: other.keyId,
+    publicKeyFingerprint: other.publicKeyFingerprint,
+    privateKey: other.privateKey,
+  });
+  await assert.rejects(replica.import(wrongKeyManifest, authority, trustedIssuers), /current active authority/);
+
+  const reactivated = structuredClone(retired.state.profileLifecycle);
+  reactivated.generation = 3;
+  reactivated.previousDigest = digestProfileLifecycle(manifest2);
+  reactivated.issuedAt = '2026-08-08T10:02:00.000Z';
+  for (const field of ['reason', 'retiredBy', 'retiredAt']) delete reactivated.profiles[0][field];
+  reactivated.profiles[0].state = 'active';
+  await assert.rejects(replica.import(signProfileLifecycleManifest(reactivated, {
+    issuerKeyId: authority.keyId, publicKeyFingerprint: authority.publicKeyFingerprint,
+    privateKey: authority.privateKey,
+  }), authority, trustedIssuers), /active-to-retired/);
+
+  const unsafeBootstrap = structuredClone(initial.profileLifecycle);
+  for (const field of ['reason', 'retiredBy', 'retiredAt']) delete unsafeBootstrap.profiles[1][field];
+  unsafeBootstrap.profiles[1].state = 'active';
+  const unsafeReplica = new ProfileLifecycleReplica(join(root, 'unsafe-profile-lifecycle.json'));
+  await assert.rejects(unsafeReplica.import(signProfileLifecycleManifest(unsafeBootstrap, {
+    issuerKeyId: authority.keyId, publicKeyFingerprint: authority.publicKeyFingerprint,
+    privateKey: authority.privateKey,
+  }), authority, trustedIssuers), /safe compiled bootstrap/);
+
+  const stored = JSON.parse(await readFile(path, 'utf8'));
+  stored.history[0].digest = `sha256:${'f'.repeat(64)}`;
+  await writeFile(path, `${JSON.stringify(stored)}\n`, { mode: 0o600 });
+  await assert.rejects(replica.read(trustedIssuers), /digest|contiguous/);
+});

@@ -1,0 +1,18 @@
+# Build artifacts — never commit (3.3G, and a past leak came from committed build output)
+target/
+dist/
+build/
+node_modules/
+
+# macOS
+.DS_Store
+
+# Local tooling state
+.enzyme/
+.enzyme-embeddings/
+
+# Secrets
+*.env
+.env*
+*.key
+*.pem

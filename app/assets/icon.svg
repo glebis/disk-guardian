@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!--
+    Disk Guardian app icon.
+    Motif: the app's "storage strata" — a vertical capacity core with an amber
+    available-space cap, a dashed critical boundary, and quiet sediment layers
+    low in the vessel. Palette matches app/src/styles.css (.strata / .core / .layer).
+  -->
+  <defs>
+    <!-- Squircle canvas: soft top-to-bottom slate-teal vessel gradient. -->
+    <linearGradient id="vessel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#203b47"/>
+      <stop offset="0.55" stop-color="#172b34"/>
+      <stop offset="1" stop-color="#122430"/>
+    </linearGradient>
+
+    <!-- Inner core well: slightly lighter than the vessel so it reads as recessed. -->
+    <linearGradient id="core" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b444e"/>
+      <stop offset="1" stop-color="#243b44"/>
+    </linearGradient>
+
+    <!-- Amber available-space cap. -->
+    <linearGradient id="cap" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f6cd76"/>
+      <stop offset="1" stop-color="#eab748"/>
+    </linearGradient>
+
+    <!-- Clips everything to the core silhouette: domed top, squared base. -->
+    <clipPath id="coreClip">
+      <path d="M292 488
+               a220 220 0 0 1 440 0
+               V832 a26 26 0 0 1 -26 26
+               H338 a26 26 0 0 1 -26 -26 Z"/>
+    </clipPath>
+  </defs>
+
+  <!-- Canvas: squircle approximation, r = 22.37% of 1024. -->
+  <rect width="1024" height="1024" rx="229" ry="229" fill="url(#vessel)"/>
+
+  <!-- Core well -->
+  <g clip-path="url(#coreClip)">
+    <rect x="292" y="268" width="440" height="600" fill="url(#core)"/>
+
+    <!-- Available space: amber cap filling the dome. -->
+    <rect x="292" y="268" width="440" height="126" fill="url(#cap)"/>
+
+    <!-- Critical-boundary line, just under the cap. Low-opacity coral;
+         at 16px it collapses into the cap edge rather than muddying it. -->
+    <line x1="292" y1="424" x2="732" y2="424"
+          stroke="#ff8976" stroke-opacity="0.55" stroke-width="7"
+          stroke-dasharray="26 20" stroke-linecap="butt"/>
+
+    <!-- Out-of-scope volume: the large calm dark span between cap and strata. -->
+
+    <!-- Sediment strata, low in the core: cobalt, teal, muted bronze. -->
+    <rect x="292" y="662" width="440" height="62" fill="#3b6daa"/>
+    <rect x="292" y="724" width="440" height="52" fill="#31857a"/>
+    <rect x="292" y="776" width="440" height="82" fill="#9a7440"/>
+    <!-- Hairline separators between strata (visible only at large sizes). -->
+    <g stroke="#172b34" stroke-opacity="0.38" stroke-width="3">
+      <line x1="292" y1="662" x2="732" y2="662"/>
+      <line x1="292" y1="724" x2="732" y2="724"/>
+      <line x1="292" y1="776" x2="732" y2="776"/>
+    </g>
+  </g>
+
+  <!-- Core outline, matching the app's 1px #47606a core border. -->
+  <path d="M292 488 a220 220 0 0 1 440 0 V832 a26 26 0 0 1 -26 26 H338 a26 26 0 0 1 -26 -26 Z"
+        fill="none" stroke="#47606a" stroke-width="6"/>
+
+  <!-- Restrained inner highlight along the top of the squircle. -->
+  <rect x="3" y="3" width="1018" height="1018" rx="226" ry="226"
+        fill="none" stroke="#ffffff" stroke-opacity="0.07" stroke-width="6"/>
+</svg>
