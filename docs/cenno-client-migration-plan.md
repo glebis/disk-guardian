@@ -1,6 +1,6 @@
 # Migrating the cenno-side Guardian client into this project
 
-**Status:** proposed, nothing merged. **Baseline:** commit `5e5a2ac` (first commit of this repo).
+**Status:** Tier 1 landed (`ff233b3`); Tiers 2–3 proposed. **Baseline:** commit `5e5a2ac`.
 
 ## Where the code is
 
@@ -53,7 +53,7 @@ simply replaces the other.
 Three tiers, in the order I'd do them. Each is independently shippable and independently
 revertable now that the repo is under version control.
 
-### Tier 1 — filesystem hardening (low risk, high value)
+### Tier 1 — filesystem hardening — **DONE** (`ff233b3`)
 
 Port these six functions from cenno's `guardian.rs` into this app's `guardian.rs`,
 unchanged apart from the error type:
@@ -71,8 +71,14 @@ and no protocol change. Map each failure onto the existing
 symlinked token path is a real privilege problem for a daemon that deletes files, and
 this app currently does not check.
 
-**Test:** cenno's `mod tests` has coverage for these using `tempfile`. Port the tests
-with them — this app has no `[dev-dependencies]` yet, so add `tempfile = "3"`.
+**Test:** landed with seven fixture tests (`tempfile` added as a dev-dependency) plus an
+`#[ignore]`d `accepts_the_live_guardian_directory_socket_and_token`, which checks the
+validators against the running daemon rather than a fixture:
+
+```
+cd app/src-tauri && cargo test --lib                # 18 pass
+cd app/src-tauri && cargo test --lib -- --ignored   # needs a running Guardian
+```
 
 ### Tier 2 — typed payloads (medium risk)
 
@@ -152,7 +158,7 @@ reach" — a question about the spec, not about the code. Worth settling against
 
 ## Suggested sequencing
 
-1. Tier 1, with its tests. Verify against a live daemon (`npm run verify:live`).
+1. ~~Tier 1, with its tests, verified against a live daemon.~~ **Done — `ff233b3`.**
 2. Resolve the two Tier 2 hazards, then Tier 2.
 3. Tier 3 once the config home question is answered.
 4. Settle the `navigation.rs` design question separately.
