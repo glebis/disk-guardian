@@ -1,22 +1,30 @@
 import { useEffect, useState, type FormEvent } from "react";
 import DegradedBanner from "../components/DegradedBanner";
 import { asGuardianError, useGuardianClient, useGuardianResource } from "../guardian";
-import { bytesToGigabytes, formatBasisPoints, formatBytes, gigabytesToBytes, parseBytes } from "../guardian/format";
+import {
+  basisPointsToPercent,
+  bytesToGigabytes,
+  formatBytes,
+  gigabytesToBytes,
+  parseBytes,
+  percentToBasisPoints,
+} from "../guardian/format";
 import type { GuardianClientError, MonitoringPolicy } from "../guardian/types";
 
 interface FormState {
   warningGb: string;
   criticalGb: string;
-  warningBasisPoints: string;
-  criticalBasisPoints: string;
+  /** Percentages, as typed. Basis points remain the stored and wire unit. */
+  warningSharePercent: string;
+  criticalSharePercent: string;
 }
 
 function toForm(policy: MonitoringPolicy): FormState {
   return {
     warningGb: bytesToGigabytes(policy.warningBytes),
     criticalGb: bytesToGigabytes(policy.criticalBytes),
-    warningBasisPoints: String(policy.warningBasisPoints),
-    criticalBasisPoints: String(policy.criticalBasisPoints),
+    warningSharePercent: basisPointsToPercent(policy.warningBasisPoints),
+    criticalSharePercent: basisPointsToPercent(policy.criticalBasisPoints),
   };
 }
 
@@ -27,17 +35,16 @@ function validate(form: FormState): { errors: Partial<Record<keyof FormState, st
   if (warningBytes === null) errors.warningGb = "Enter a size in GB, for example 50 or 50.5.";
   if (criticalBytes === null) errors.criticalGb = "Enter a size in GB, for example 20.";
 
-  const warningBp = Number(form.warningBasisPoints);
-  const criticalBp = Number(form.criticalBasisPoints);
-  if (!/^\d+$/.test(form.warningBasisPoints.trim()) || warningBp > 10000)
-    errors.warningBasisPoints = "Enter whole basis points between 0 and 10000.";
-  if (!/^\d+$/.test(form.criticalBasisPoints.trim()) || criticalBp > 10000)
-    errors.criticalBasisPoints = "Enter whole basis points between 0 and 10000.";
+  const shareError = "Enter a percentage between 0 and 100, up to two decimals.";
+  const warningBp = percentToBasisPoints(form.warningSharePercent);
+  const criticalBp = percentToBasisPoints(form.criticalSharePercent);
+  if (warningBp === null) errors.warningSharePercent = shareError;
+  if (criticalBp === null) errors.criticalSharePercent = shareError;
 
   if (!errors.warningGb && !errors.criticalGb && parseBytes(criticalBytes!) > parseBytes(warningBytes!))
     errors.criticalGb = "The critical size must not exceed the warning size.";
-  if (!errors.warningBasisPoints && !errors.criticalBasisPoints && criticalBp > warningBp)
-    errors.criticalBasisPoints = "The critical share must not exceed the warning share.";
+  if (warningBp !== null && criticalBp !== null && criticalBp > warningBp)
+    errors.criticalSharePercent = "The critical share must not exceed the warning share.";
 
   if (Object.keys(errors).length > 0) return { errors };
   return {
@@ -45,8 +52,8 @@ function validate(form: FormState): { errors: Partial<Record<keyof FormState, st
     policy: {
       warningBytes: warningBytes!,
       criticalBytes: criticalBytes!,
-      warningBasisPoints: warningBp,
-      criticalBasisPoints: criticalBp,
+      warningBasisPoints: warningBp!,
+      criticalBasisPoints: criticalBp!,
     },
   };
 }
@@ -120,8 +127,10 @@ function Settings({
     <>
       <section className="page-heading">
         <div>
-          <h1>Quiet until it matters</h1>
-          <p className="page-context">Guardian preferences, stored on this Mac only.</p>
+          <h1>Settings</h1>
+          <p className="page-context">
+            Quiet until it matters. Guardian preferences, stored on this Mac only.
+          </p>
         </div>
       </section>
 
@@ -164,7 +173,7 @@ function Settings({
               value={form.warningGb}
               error={errors.warningGb}
               onChange={(value) => update("warningGb", value)}
-              exact={gigabytesToBytes(form.warningGb)}
+              mirror={storedBytesNote(form.warningGb)}
             />
             <Field
               id="criticalGb"
@@ -174,25 +183,27 @@ function Settings({
               value={form.criticalGb}
               error={errors.criticalGb}
               onChange={(value) => update("criticalGb", value)}
-              exact={gigabytesToBytes(form.criticalGb)}
+              mirror={storedBytesNote(form.criticalGb)}
             />
             <Field
-              id="warningBasisPoints"
+              id="warningSharePercent"
               label="Warning share"
-              hint={`Basis points of the volume. ${formatBasisPoints(Number(form.warningBasisPoints) || 0)} of capacity.`}
-              suffix="bp"
-              value={form.warningBasisPoints}
-              error={errors.warningBasisPoints}
-              onChange={(value) => update("warningBasisPoints", value)}
+              hint="Share of the volume, as a percentage."
+              mirror={storedShareNote(form.warningSharePercent)}
+              suffix="%"
+              value={form.warningSharePercent}
+              error={errors.warningSharePercent}
+              onChange={(value) => update("warningSharePercent", value)}
             />
             <Field
-              id="criticalBasisPoints"
+              id="criticalSharePercent"
               label="Critical share"
-              hint={`Basis points of the volume. ${formatBasisPoints(Number(form.criticalBasisPoints) || 0)} of capacity.`}
-              suffix="bp"
-              value={form.criticalBasisPoints}
-              error={errors.criticalBasisPoints}
-              onChange={(value) => update("criticalBasisPoints", value)}
+              hint="Share of the volume, as a percentage."
+              mirror={storedShareNote(form.criticalSharePercent)}
+              suffix="%"
+              value={form.criticalSharePercent}
+              error={errors.criticalSharePercent}
+              onChange={(value) => update("criticalSharePercent", value)}
             />
           </div>
 
@@ -201,7 +212,7 @@ function Settings({
               {saving ? "Saving…" : "Save thresholds"}
             </button>
             <span className="revision-note">
-              Compare-and-swap against revision {revision ?? "unknown"}.
+              Saving updates policy revision {revision ?? "unknown"}; changes made elsewhere are never overwritten.
             </span>
           </div>
           <p className="form-message" role="status" aria-live="polite">
@@ -229,9 +240,12 @@ function Settings({
         <div className="setting-row">
           <div>
             <strong>Cleanup adapter</strong>
-            <p>No cleanup capability is installed or selectable.</p>
+            <p>
+              Whether cleanup is enabled is held by the Guardian service and is not settable from
+              this app.
+            </p>
           </div>
-          <output>Unavailable</output>
+          <output>Controlled by the Guardian service</output>
         </div>
       </section>
 
@@ -246,6 +260,17 @@ function Settings({
   );
 }
 
+/** Mirrors what a valid entry will actually be stored as, in the wire unit. */
+function storedBytesNote(gigabytes: string): string | null {
+  const bytes = gigabytesToBytes(gigabytes);
+  return bytes ? `Exactly ${bytes} bytes (${formatBytes(bytes)}).` : null;
+}
+
+function storedShareNote(percent: string): string | null {
+  const points = percentToBasisPoints(percent);
+  return points === null ? null : `Stored as ${points.toLocaleString()} basis points.`;
+}
+
 function Field({
   id,
   label,
@@ -253,7 +278,7 @@ function Field({
   suffix,
   value,
   error,
-  exact,
+  mirror,
   onChange,
 }: {
   id: string;
@@ -262,7 +287,7 @@ function Field({
   suffix: string;
   value: string;
   error?: string;
-  exact?: string | null;
+  mirror?: string | null;
   onChange: (value: string) => void;
 }) {
   const describedBy = `${id}-hint${error ? ` ${id}-error` : ""}`;
@@ -282,7 +307,7 @@ function Field({
       </div>
       <p className="field-hint" id={`${id}-hint`}>
         {hint}
-        {exact ? ` Exactly ${exact} bytes (${formatBytes(exact)}).` : ""}
+        {mirror ? ` ${mirror}` : ""}
       </p>
       {error && (
         <p className="field-error" id={`${id}-error`}>

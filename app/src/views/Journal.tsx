@@ -1,6 +1,15 @@
 import DegradedBanner from "../components/DegradedBanner";
 import ProgressMeter from "../components/ProgressMeter";
 import { isStartable, isTerminalRun, useRunsJournal } from "../guardian";
+import { isCleanupRun } from "../guardian/cleanup";
+import {
+  failedEntries,
+  movedToTrash,
+  runsInProgress,
+  skippedBound,
+  skippedChanged,
+  skippedUnreadable,
+} from "../strings";
 import { formatBytes, formatTimestamp } from "../guardian/format";
 import type { RunStatus } from "../guardian/types";
 
@@ -33,10 +42,6 @@ const OUTCOME_LABELS: Array<[string, string]> = [
   ["failed", "Failed when the move was attempted"],
 ];
 
-export function isCleanupRun(profileId: string): boolean {
-  return profileId.startsWith("guardian.cleanup.");
-}
-
 function readOutcomes(result: Record<string, unknown> | undefined): Record<string, number> {
   const outcomes = result?.outcomes;
   if (!outcomes || typeof outcomes !== "object") return {};
@@ -56,18 +61,15 @@ function cleanupSummary(result: Record<string, unknown> | undefined): string | n
   const counts = readOutcomes(result);
   const moved = counts.trashed ?? 0;
   const bytes = typeof result.bytesMoved === "string" ? formatBytes(result.bytesMoved) : null;
-  const head = `Moved ${moved} item${moved === 1 ? "" : "s"}${bytes ? ` · ${bytes}` : ""} to Trash`;
-  const parts = [head];
+  const parts = [movedToTrash(moved, bytes ?? "no measured bytes")];
   const changed = counts["skipped-changed"] ?? 0;
   const unreadable = counts["skipped-unreadable"] ?? 0;
   const bound = counts["skipped-bound"] ?? 0;
   const failed = counts.failed ?? 0;
-  if (changed > 0) parts.push(`${changed} skipped because ${changed === 1 ? "it" : "they"} changed`);
-  if (unreadable > 0) {
-    parts.push(`${unreadable} skipped because ${unreadable === 1 ? "it" : "they"} could not be read`);
-  }
-  if (bound > 0) parts.push(`${bound} not attempted after a bound was reached`);
-  if (failed > 0) parts.push(`${failed} failed`);
+  if (changed > 0) parts.push(skippedChanged(changed));
+  if (unreadable > 0) parts.push(skippedUnreadable(unreadable));
+  if (bound > 0) parts.push(skippedBound(bound));
+  if (failed > 0) parts.push(failedEntries(failed));
   return parts.join(" · ");
 }
 
@@ -91,8 +93,10 @@ function Journal({ now }: { now: number }) {
     <>
       <section className="page-heading">
         <div>
-          <h1>Authorizations and runs</h1>
-          <p className="page-context">The local execution journal for this Mac.</p>
+          <h1>Run journal</h1>
+          <p className="page-context">
+            Authorizations and runs — the local execution journal for this Mac.
+          </p>
         </div>
         <button className="button secondary" type="button" onClick={journal.reload}>
           Refresh
@@ -106,10 +110,10 @@ function Journal({ now }: { now: number }) {
 
       <p className="visually-hidden" role="status" aria-live="polite">
         {runningCount > 0
-          ? `${runningCount} run in progress. Progress updates automatically.`
+          ? runsInProgress(runningCount)
           : journal.loading
             ? "Loading the run journal."
-            : "Nothing is running."}
+            : "No run is in progress."}
       </p>
 
       {!journal.error && journal.runs.length === 0 && !journal.loading && (

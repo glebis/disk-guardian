@@ -84,7 +84,7 @@ export class MockGuardianClient implements GuardianClient {
         finishedAt: iso(-3_598_650, this.baseline),
         result: {
           files: 5000,
-          bytes: "667600000",
+          bytes: "1067000000",
           stopReason: "max_files",
           partial: true,
           changesMade: 0,
@@ -205,12 +205,15 @@ export class MockGuardianClient implements GuardianClient {
         schemaVersion: 1,
         observedAt,
         scopes: [
-          { id: "user.developer-builds", files: 3182, folders: 214, bytes: "411800000", readable: true },
-          { id: "user.caches", files: 1544, folders: 96, bytes: "187400000", readable: true },
+          { id: "user.developer-builds", files: 3182, folders: 214, bytes: "486300000", readable: true },
+          { id: "user.caches", files: 1544, folders: 96, bytes: "512300000", readable: true },
           { id: "user.downloads", files: 231, folders: 12, bytes: "54200000", readable: false },
           { id: "user.trash", files: 43, folders: 5, bytes: "14200000", readable: true },
         ],
-        totals: { files: 5000, folders: 327, bytes: "667600000" },
+        totals: { files: 5000, folders: 327, bytes: "1067000000" },
+        // A real bounded scan ranks by size, so an ancestor and the single
+        // heavy thing inside it both surface at the same size. Two such chains
+        // are present here, plus one parent whose child is genuinely smaller.
         topCandidates: [
           {
             scope: "user.developer-builds",
@@ -218,7 +221,55 @@ export class MockGuardianClient implements GuardianClient {
             relativePath: "Developer/Xcode/DerivedData",
             bytes: "411800000",
           },
-          { scope: "user.caches", kind: "folder", relativePath: "Library/Caches", bytes: "187400000" },
+          {
+            scope: "user.developer-builds",
+            kind: "folder",
+            relativePath: "Developer/Xcode/DerivedData/ModuleCache.noindex",
+            bytes: "62400000",
+          },
+          {
+            scope: "user.caches",
+            kind: "folder",
+            relativePath: "Library/Caches/@granolaelectron-updater",
+            bytes: "272000000",
+          },
+          {
+            scope: "user.caches",
+            kind: "folder",
+            relativePath: "Library/Caches/@granolaelectron-updater/pending",
+            bytes: "272000000",
+          },
+          {
+            scope: "user.caches",
+            kind: "file",
+            relativePath:
+              "Library/Caches/@granolaelectron-updater/pending/Granola-7.469.1-mac-universal.zip",
+            bytes: "272000000",
+          },
+          {
+            scope: "user.caches",
+            kind: "folder",
+            relativePath: "Library/Caches/Google/Chrome",
+            bytes: "183600000",
+          },
+          {
+            scope: "user.caches",
+            kind: "folder",
+            relativePath: "Library/Caches/Google/Chrome/Default",
+            bytes: "183600000",
+          },
+          {
+            scope: "user.caches",
+            kind: "folder",
+            relativePath: "Library/Caches/Google/Chrome/Default/Cache",
+            bytes: "183600000",
+          },
+          {
+            scope: "user.caches",
+            kind: "folder",
+            relativePath: "Library/Caches/Google/Chrome/Default/Cache/Cache_Data",
+            bytes: "183600000",
+          },
           { scope: "user.downloads", kind: "folder", relativePath: "Downloads/Archives", bytes: "54200000" },
           { scope: "user.trash", kind: "folder", relativePath: "Trash", bytes: "14200000" },
         ],

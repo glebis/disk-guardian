@@ -72,11 +72,15 @@ function Workspace() {
   return (
     <div className="shell">
       <header className="titlebar">
-        <div className="traffic" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-        </div>
+        {/* Decorative traffic lights are for the web prototype only; the
+            native shell shows macOS's real window controls in the overlay. */}
+        {!("__TAURI_INTERNALS__" in window) && (
+          <div className="traffic" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </div>
+        )}
         <div className="product">
           <Mark />
           <span>Disk Guardian</span>
@@ -105,8 +109,8 @@ function Workspace() {
               ✓
             </span>
             <div>
-              <strong>Preview only</strong>
-              <small>This app never moves or deletes a file</small>
+              <strong>Approval required</strong>
+              <small>Nothing moves without your approval in Personal Contracts</small>
             </div>
           </div>
         </aside>

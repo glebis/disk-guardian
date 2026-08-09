@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 import { MockGuardianClient } from "./guardian/mock";
 import { GuardianClientError, type GuardianClient } from "./guardian/types";
+import { stopReasonSentence } from "./strings";
 
 const FIXED_NOW = new Date("2026-03-04T13:56:30Z").getTime();
 
@@ -55,13 +56,13 @@ describe("navigation and read-only guarantees", () => {
     expect(await screen.findByRole("heading", { name: "Space is critically low" })).toBeTruthy();
 
     await goTo("Space sources");
-    expect(await screen.findByRole("heading", { name: "Where the sample grew" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Space sources" })).toBeTruthy();
 
     await goTo("Run journal");
-    expect(await screen.findByRole("heading", { name: "Authorizations and runs" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Run journal" })).toBeTruthy();
 
     await goTo("Settings");
-    expect(await screen.findByRole("heading", { name: "Quiet until it matters" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Settings" })).toBeTruthy();
   });
 
   it("offers no control that removes anything, only preview and proposal", async () => {
@@ -88,7 +89,7 @@ describe("navigation and read-only guarantees", () => {
     expect(await screen.findByText("Nothing here deletes anything")).toBeTruthy();
 
     // The furthest a selection can go inside this app is a proposal.
-    fireEvent.click(await selectionCheckbox("Library/Caches"));
+    fireEvent.click(await selectionCheckbox("Library/Caches/@granolaelectron-updater"));
     fireEvent.click(screen.getByRole("button", { name: "Prepare cleanup preview" }));
     const panel = await screen.findByRole("region", { name: "Cleanup preview" });
     expect(within(panel).getByRole("button").textContent).toBe("Request cleanup approval");
@@ -98,7 +99,7 @@ describe("navigation and read-only guarantees", () => {
     renderApp();
     fireEvent.click(await screen.findByRole("button", { name: "Request another scan" }));
     const dialog = screen.getByRole("dialog", { name: "Request a bounded scan" });
-    expect(within(dialog).getByText("Unavailable")).toBeTruthy();
+    expect(within(dialog).getByText("Not part of this authorization")).toBeTruthy();
     const open = within(dialog).getByRole("button", { name: "Open Personal Contracts" });
     expect(open.hasAttribute("disabled")).toBe(false);
 
@@ -124,11 +125,105 @@ describe("navigation and read-only guarantees", () => {
 });
 
 describe("overview evidence", () => {
-  it("states bytes, share, reasons and that nothing was changed", async () => {
+  it("states bytes, share, reasons and what the last cleanup moved", async () => {
     renderApp();
     expect(await screen.findByText(/6\.4 GB available of 494\.4 GB/)).toBeTruthy();
     expect(screen.getByText(/available bytes below critical threshold/)).toBeTruthy();
-    expect(screen.getByText(/Disk Guardian did not modify, move, or delete anything/)).toBeTruthy();
+    // Derived from the journal, not asserted: this Mac has one terminal cleanup.
+    expect(screen.getByText(/Last cleanup: 12 items moved to Trash/)).toBeTruthy();
+  });
+
+  it("keeps the severity headline when the sample is stale", async () => {
+    vi.setSystemTime(FIXED_NOW + 30 * 60 * 1000);
+    renderApp();
+    expect(await screen.findByRole("heading", { name: "Space is critically low" })).toBeTruthy();
+    expect(screen.getByText(/observed .* ago, now stale/)).toBeTruthy();
+  });
+
+  it("keeps every strata label outside the vessel when available is a sliver", async () => {
+    renderApp();
+    // Available is 1.29% of the volume here — the case where a label drawn
+    // inside the cap used to clip against the vessel's curve.
+    const plot = (await screen.findByText("Storage strata")).closest("figure") as HTMLElement;
+    const vessel = plot.querySelector(".vessel") as HTMLElement;
+    expect(vessel).toBeTruthy();
+    expect(vessel.textContent).toBe("");
+
+    // Everything the vessel used to say now lives in the readout column.
+    expect(within(plot).getByText("Available")).toBeTruthy();
+    expect(within(plot).getByText(/6\.4 GB · 1\.29% of the volume/)).toBeTruthy();
+    expect(within(plot).getByText(/Critical boundary · 20 GB — available is below it/)).toBeTruthy();
+    expect(within(plot).getByText("Observed by bounded scan")).toBeTruthy();
+  });
+
+  it("labels the compressed span rather than drawing it to scale", async () => {
+    renderApp();
+    const plot = (await screen.findByText("Storage strata")).closest("figure") as HTMLElement;
+    expect(within(plot).getByText("486.9 GB not sampled")).toBeTruthy();
+    expect(within(plot).getByText(/Compressed here · 98\.48% of the volume was never looked at/)).toBeTruthy();
+
+    // The break has a fixed height; the two scaled bands share the remainder.
+    const vessel = plot.querySelector(".vessel") as HTMLElement;
+    const heights = [...vessel.querySelectorAll(".band")].map((band) =>
+      Number.parseFloat((band as HTMLElement).style.height),
+    );
+    expect(heights).toHaveLength(3);
+    expect(heights[1]).toBe(76);
+    expect(heights[0] + heights[2]).toBe(264);
+    expect(heights[0]).toBeGreaterThan(heights[2]);
+  });
+
+  it("states a single-scope sample in words instead of a 100% share", async () => {
+    const snapshot = await client.getDiagnostics();
+    const single: GuardianClient = {
+      ...client,
+      getStatus: () => client.getStatus(),
+      getDiagnostics: async () => ({
+        ...snapshot,
+        report: {
+          ...snapshot.report,
+          scopes: snapshot.report.scopes.filter((scope) => scope.id === "user.caches"),
+        },
+      }),
+      getRuns: () => client.getRuns(),
+      getSecurityStatus: () => client.getSecurityStatus(),
+      getMonitoringPolicy: () => client.getMonitoringPolicy(),
+      updateMonitoringPolicy: (revision: number, policy) =>
+        client.updateMonitoringPolicy(revision, policy),
+      startScan: (id: string) => client.startScan(id),
+      cancelRun: (id: string) => client.cancelRun(id),
+      createCleanupPreview: (entries) => client.createCleanupPreview(entries),
+      getCleanupPreview: (ref: string) => client.getCleanupPreview(ref),
+    };
+
+    renderApp(single);
+    expect(await screen.findByText("The entire sample is User caches")).toBeTruthy();
+    expect(screen.queryByText(/100\.0% of sample/)).toBeNull();
+  });
+
+  it("keeps sample-composition shares within the sample they describe", async () => {
+    renderApp();
+    const mix = (await screen.findByText(/Sample composition/)).closest("div") as HTMLElement;
+    const snapshot = await client.getDiagnostics();
+
+    let scopeTotal = 0n;
+    for (const scope of snapshot.report.scopes) scopeTotal += BigInt(scope.bytes);
+    // The per-scope totals are disjoint; the report total must agree with them.
+    expect(scopeTotal.toString()).toBe(snapshot.report.totals.bytes);
+
+    const shares = [...mix.querySelectorAll(".sample-mix-value")].map((node) => {
+      const match = /([\d.]+)% of sample/.exec(node.textContent ?? "");
+      return Number(match![1]);
+    });
+    expect(shares).toHaveLength(snapshot.report.scopes.length);
+    for (const share of shares) expect(share).toBeLessThanOrEqual(100);
+    const sum = shares.reduce((total, share) => total + share, 0);
+    expect(sum).toBeLessThanOrEqual(100.1);
+    expect(sum).toBeGreaterThan(99.5);
+
+    // Each row states the scope's own observed bytes, not a candidate sum.
+    expect(within(mix).getByText(/486\.3 MB · 45\.6% of sample/)).toBeTruthy();
+    expect(within(mix).getByText(/512\.3 MB · 48\.0% of sample/)).toBeTruthy();
   });
 
   it("marks the sample as stale when it is older than ten minutes", async () => {
@@ -302,7 +397,8 @@ describe("degraded service", () => {
     expect(screen.queryByText(/available of/)).toBeNull();
 
     await goTo("Space sources");
-    expect(await screen.findByRole("heading", { name: "Evidence is unavailable" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Space sources" })).toBeTruthy();
+    expect(screen.getByText("Diagnostic evidence is unavailable.")).toBeTruthy();
 
     await goTo("Run journal");
     expect(await screen.findByText("The run journal is unavailable.")).toBeTruthy();
@@ -325,16 +421,18 @@ describe("cleanup selection and preview", () => {
     renderApp();
     await goTo("Space sources");
 
-    expect(await screen.findByText("Outside cleanup roots")).toBeTruthy();
-    expect(screen.getAllByRole("checkbox")).toHaveLength(3);
+    expect(await screen.findByText("Cleanup can\u2019t reach this scope")).toBeTruthy();
+    // One per cluster root in an allowed scope: two cache chains, DerivedData,
+    // Downloads. Trash and the nested rows carry none.
+    expect(screen.getAllByRole("checkbox")).toHaveLength(4);
 
     fireEvent.click(await selectionCheckbox("Developer/Xcode/DerivedData"));
     expect(screen.getByText(/1 item · 411\.8 MB selected/)).toBeTruthy();
 
-    fireEvent.click(await selectionCheckbox("Library/Caches"));
-    expect(screen.getByText(/2 items · 599\.2 MB selected/)).toBeTruthy();
+    fireEvent.click(await selectionCheckbox("Library/Caches/@granolaelectron-updater"));
+    expect(screen.getByText(/2 items · 683\.8 MB selected/)).toBeTruthy();
 
-    fireEvent.click(await selectionCheckbox("Library/Caches"));
+    fireEvent.click(await selectionCheckbox("Library/Caches/@granolaelectron-updater"));
     expect(screen.getByText(/1 item · 411\.8 MB selected/)).toBeTruthy();
   });
 
@@ -342,16 +440,16 @@ describe("cleanup selection and preview", () => {
     renderApp();
     await goTo("Space sources");
     fireEvent.click(await selectionCheckbox("Developer/Xcode/DerivedData"));
-    fireEvent.click(await selectionCheckbox("Library/Caches"));
+    fireEvent.click(await selectionCheckbox("Library/Caches/@granolaelectron-updater"));
     fireEvent.click(screen.getByRole("button", { name: "Prepare cleanup preview" }));
 
     const panel = await screen.findByRole("region", { name: "Cleanup preview" });
     const rows = within(panel).getAllByRole("row");
     // Canonical order (spec §4.4): scopeId, then relative path.
-    expect(rows[1].textContent).toContain("~/Library/Caches");
+    expect(rows[1].textContent).toContain("~/Library/Caches/@granolaelectron-updater");
     expect(rows[2].textContent).toContain("~/Developer/Xcode/DerivedData");
     expect(within(panel).getAllByText("scan estimate")).toHaveLength(2);
-    expect(within(panel).getByText(/599\.2 MB/)).toBeTruthy();
+    expect(within(panel).getByText(/683\.8 MB/)).toBeTruthy();
     expect(within(panel).getByText("Diagnostic evidence is not cleanup approval.")).toBeTruthy();
     expect(
       within(panel).getByText(/revalidated immediately before it is moved/),
@@ -361,7 +459,7 @@ describe("cleanup selection and preview", () => {
 
     const summary = await client.createCleanupPreview([
       { scope: "user.developer-builds", relativePath: "Developer/Xcode/DerivedData" },
-      { scope: "user.caches", relativePath: "Library/Caches" },
+      { scope: "user.caches", relativePath: "Library/Caches/@granolaelectron-updater" },
     ]);
     expect(within(panel).getByText(summary.previewRef)).toBeTruthy();
 
@@ -372,7 +470,7 @@ describe("cleanup selection and preview", () => {
     expect(within(dialog).getByText(summary.previewRef)).toBeTruthy();
     // maxEntries is the selection count; maxBytes the estimate plus ten percent.
     expect(within(dialog).getByText("2")).toBeTruthy();
-    expect(within(dialog).getByText("660.0 MB")).toBeTruthy();
+    expect(within(dialog).getByText("753.0 MB")).toBeTruthy();
     expect(within(dialog).getByText("60 seconds")).toBeTruthy();
   });
 
@@ -380,7 +478,7 @@ describe("cleanup selection and preview", () => {
     const disabled = new MockGuardianClient({ cleanupEnabled: false });
     renderApp(disabled);
     await goTo("Space sources");
-    fireEvent.click(await selectionCheckbox("Library/Caches"));
+    fireEvent.click(await selectionCheckbox("Library/Caches/@granolaelectron-updater"));
     fireEvent.click(screen.getByRole("button", { name: "Prepare cleanup preview" }));
 
     expect(await screen.findByText("Cleanup is not enabled on this Mac.")).toBeTruthy();
@@ -405,5 +503,140 @@ describe("cleanup runs in the journal", () => {
     expect(within(row).getByText("Not attempted — a bound was reached")).toBeTruthy();
     expect(within(row).getByText(/space is not reclaimed until the Trash is emptied/)).toBeTruthy();
     expect(within(row).queryByRole("button")).toBeNull();
+  });
+});
+
+describe("candidate grouping", () => {
+  it("collapses a containment chain to its shallowest entry", async () => {
+    renderApp();
+    await goTo("Space sources");
+
+    expect(await screen.findByText("@granolaelectron-updater")).toBeTruthy();
+    // The chain's deeper members are named only in the detail line.
+    expect(screen.queryByText("pending")).toBeNull();
+    expect(
+      screen.getByText("contains …/pending/Granola-7.469.1-mac-universal.zip"),
+    ).toBeTruthy();
+
+    expect(screen.getByText("Chrome")).toBeTruthy();
+    expect(screen.queryByText("Cache_Data")).toBeNull();
+    expect(screen.getByText("contains …/Default/Cache/Cache_Data")).toBeTruthy();
+  });
+
+  it("keeps a genuinely smaller child visible but not separately selectable", async () => {
+    renderApp();
+    await goTo("Space sources");
+
+    const child = await screen.findByText("ModuleCache.noindex");
+    const row = child.closest("li") as HTMLElement;
+    expect(within(row).getByText("inside DerivedData")).toBeTruthy();
+    expect(within(row).queryByRole("checkbox")).toBeNull();
+  });
+
+  it("heads each scope with its de-duplicated total and drops rank markers", async () => {
+    renderApp();
+    await goTo("Space sources");
+
+    // 272 MB + 183.6 MB: each chain counted once, not once per candidate.
+    expect(await screen.findByText(/User caches · 455\.6 MB observed/)).toBeTruthy();
+    // The 62.4 MB child sits inside the 411.8 MB parent and is not added.
+    expect(screen.getByText(/Developer builds · 411\.8 MB observed/)).toBeTruthy();
+    expect(screen.getByText(/Trash · 14\.2 MB observed/)).toBeTruthy();
+
+    for (const marker of ["01", "02", "03"]) {
+      expect(screen.queryByText(marker)).toBeNull();
+    }
+  });
+});
+
+/** Wraps the mock, overriding only what a case needs. */
+function derivedClient(overrides: Partial<GuardianClient>): GuardianClient {
+  return {
+    getStatus: () => client.getStatus(),
+    getDiagnostics: () => client.getDiagnostics(),
+    getRuns: () => client.getRuns(),
+    getSecurityStatus: () => client.getSecurityStatus(),
+    getMonitoringPolicy: () => client.getMonitoringPolicy(),
+    updateMonitoringPolicy: (revision: number, policy) =>
+      client.updateMonitoringPolicy(revision, policy),
+    startScan: (id: string) => client.startScan(id),
+    cancelRun: (id: string) => client.cancelRun(id),
+    createCleanupPreview: (entries) => client.createCleanupPreview(entries),
+    getCleanupPreview: (ref: string) => client.getCleanupPreview(ref),
+    ...overrides,
+  };
+}
+
+describe("copy accuracy", () => {
+  it("states the stop reason as a whole sentence", async () => {
+    expect(stopReasonSentence([])).toBe("The scan covered every scope completely.");
+    expect(stopReasonSentence(["max_files"])).toBe(
+      "The scan stopped at the maximum file count.",
+    );
+    expect(stopReasonSentence(["max_files", "max_depth"])).toBe(
+      "The scan stopped at the maximum file count and the maximum directory depth.",
+    );
+
+    renderApp();
+    // Same words on Overview and on Space sources.
+    expect(await screen.findByText(/The scan stopped at the maximum file count\./)).toBeTruthy();
+    await goTo("Space sources");
+    expect(await screen.findByText("The scan stopped at the maximum file count.")).toBeTruthy();
+  });
+
+  it("says 'Request a scan' until a run has completed", async () => {
+    const noRuns = derivedClient({
+      getRuns: async () => ({ schemaVersion: 1, sequence: 1, runs: {}, events: [] }),
+    });
+    renderApp(noRuns);
+    expect(await screen.findByRole("button", { name: "Request a scan" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Request another scan" })).toBeNull();
+    cleanup();
+
+    renderApp();
+    expect(await screen.findByRole("button", { name: "Request another scan" })).toBeTruthy();
+  });
+
+  it("explains an error and labels its code instead of leaking the service message", async () => {
+    renderApp(unreachableClient());
+    expect(
+      await screen.findByText(/The Guardian service isn't answering\. Try again/),
+    ).toBeTruthy();
+    const code = screen.getAllByText("socket_unavailable")[0];
+    expect(code.closest("p")?.textContent).toContain("Error code");
+    expect(screen.queryByText(/socket is closed/)).toBeNull();
+    cleanup();
+
+    const strange = derivedClient({
+      getDiagnostics: () =>
+        Promise.reject(new GuardianClientError("teapot", "No authorization guardian-x is present.")),
+    });
+    renderApp(strange);
+    await goTo("Space sources");
+    expect(await screen.findByText(/gave no reason this app can explain/)).toBeTruthy();
+    expect(screen.queryByText(/No authorization guardian-x is present/)).toBeNull();
+  });
+
+  it("edits shares as percentages and stores them as basis points", async () => {
+    renderApp();
+    await goTo("Settings");
+    const warning = (await screen.findByLabelText("Warning share")) as HTMLInputElement;
+    expect(warning.value).toBe("10");
+    expect(document.getElementById("warningSharePercent-hint")?.textContent).toBe(
+      "Share of the volume, as a percentage. Stored as 1,000 basis points.",
+    );
+    expect(screen.queryByText(/basis points between 0 and 10000/)).toBeNull();
+
+    fireEvent.change(warning, { target: { value: "12.345" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save thresholds" }));
+    expect(
+      await screen.findByText("Enter a percentage between 0 and 100, up to two decimals."),
+    ).toBeTruthy();
+
+    fireEvent.change(warning, { target: { value: "12.34" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save thresholds" }));
+    await waitFor(() => expect(screen.getByText(/Policy revision 4/)).toBeTruthy());
+    const saved = await client.getMonitoringPolicy();
+    expect(saved.policy.warningBasisPoints).toBe(1234);
   });
 });

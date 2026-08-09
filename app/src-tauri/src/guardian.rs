@@ -5,9 +5,11 @@
 //! authorization identifier (validated here) and a monitoring policy document (validated
 //! by the Guardian service).
 
+use std::fs::{self, File, OpenOptions};
 use std::io::{BufRead, BufReader, Read, Write};
+use std::os::unix::fs::{FileTypeExt, MetadataExt, OpenOptionsExt, PermissionsExt};
 use std::os::unix::net::UnixStream;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -46,14 +48,123 @@ fn data_directory() -> GuardianResult<PathBuf> {
     Ok(PathBuf::from(home).join(DATA_DIRECTORY))
 }
 
-fn read_token(directory: &PathBuf) -> GuardianResult<String> {
-    let raw = std::fs::read_to_string(directory.join(TOKEN_FILE))
+/// Reads the IPC token only from a path that cannot have been substituted: the
+/// containing directory and the file itself must both be owner-only and neither may
+/// be a symlink. The open uses `O_NOFOLLOW` so the check and the read cannot be
+/// separated by a swap.
+fn read_token(directory: &Path) -> GuardianResult<String> {
+    validate_directory(directory)?;
+
+    let path = directory.join(TOKEN_FILE);
+    reject_symlink(&path, "IPC token")?;
+    let mut file = OpenOptions::new()
+        .read(true)
+        .custom_flags(no_follow_flag())
+        .open(&path)
+        .map_err(|error| GuardianError::new("token_unavailable", error.to_string()))?;
+    validate_regular_owner_only(&file, "IPC token")?;
+
+    let mut raw = String::new();
+    file.read_to_string(&mut raw)
         .map_err(|error| GuardianError::new("token_unavailable", error.to_string()))?;
     let token = raw.trim().to_owned();
     if !is_ipc_token(&token) {
         return Err(GuardianError::new("token_invalid", "IPC token contents are invalid"));
     }
     Ok(token)
+}
+
+/// The data directory holds the token and the socket, so a permissive or substituted
+/// directory would defeat every check made on its contents.
+fn validate_directory(path: &Path) -> GuardianResult<()> {
+    reject_symlink(path, "IPC directory")?;
+    let metadata = fs::metadata(path)
+        .map_err(|error| GuardianError::new("socket_unavailable", error.to_string()))?;
+    if !metadata.is_dir() {
+        return Err(GuardianError::new("socket_unavailable", "IPC directory is not a directory"));
+    }
+    if metadata.permissions().mode() & 0o777 != 0o700 {
+        return Err(GuardianError::new("socket_unavailable", "IPC directory must have mode 0700"));
+    }
+    if metadata.uid() != effective_uid() {
+        return Err(GuardianError::new(
+            "socket_unavailable",
+            "IPC directory is not owned by the current user",
+        ));
+    }
+    Ok(())
+}
+
+/// Refuses to connect to anything that is not the Guardian service's own owner-only
+/// socket, so a planted regular file or another user's socket cannot impersonate it.
+fn validate_socket(path: &Path) -> GuardianResult<()> {
+    reject_symlink(path, "IPC socket")?;
+    let metadata = fs::metadata(path)
+        .map_err(|error| GuardianError::new("socket_unavailable", error.to_string()))?;
+    if !metadata.file_type().is_socket() {
+        return Err(GuardianError::new("socket_unavailable", "IPC socket path is not a Unix socket"));
+    }
+    if metadata.permissions().mode() & 0o777 != 0o600 {
+        return Err(GuardianError::new("socket_unavailable", "IPC socket must have mode 0600"));
+    }
+    if metadata.uid() != effective_uid() {
+        return Err(GuardianError::new(
+            "socket_unavailable",
+            "IPC socket is not owned by the current user",
+        ));
+    }
+    Ok(())
+}
+
+fn reject_symlink(path: &Path, label: &str) -> GuardianResult<()> {
+    let metadata = fs::symlink_metadata(path)
+        .map_err(|error| GuardianError::new("socket_unavailable", error.to_string()))?;
+    if metadata.file_type().is_symlink() {
+        return Err(GuardianError::new(
+            "socket_unavailable",
+            format!("{label} must not be a symlink"),
+        ));
+    }
+    Ok(())
+}
+
+/// Checked against the open descriptor rather than the path, so the file that was
+/// validated is necessarily the file that is read.
+fn validate_regular_owner_only(file: &File, label: &str) -> GuardianResult<()> {
+    let metadata = file
+        .metadata()
+        .map_err(|error| GuardianError::new("token_unavailable", error.to_string()))?;
+    if !metadata.is_file() {
+        return Err(GuardianError::new("token_invalid", format!("{label} is not a regular file")));
+    }
+    if metadata.permissions().mode() & 0o777 != 0o600 {
+        return Err(GuardianError::new("token_invalid", format!("{label} must have mode 0600")));
+    }
+    if metadata.uid() != effective_uid() {
+        return Err(GuardianError::new(
+            "token_invalid",
+            format!("{label} is not owned by the current user"),
+        ));
+    }
+    Ok(())
+}
+
+#[cfg(target_os = "macos")]
+fn no_follow_flag() -> i32 {
+    0x0000_0100
+}
+
+#[cfg(not(target_os = "macos"))]
+fn no_follow_flag() -> i32 {
+    0x0002_0000
+}
+
+fn effective_uid() -> u32 {
+    extern "C" {
+        fn geteuid() -> u32;
+    }
+    // SAFETY: geteuid takes no arguments, has no preconditions, and cannot fail.
+    unsafe { geteuid() }
 }
 
 fn is_ipc_token(token: &str) -> bool {
@@ -134,7 +245,9 @@ fn exchange(request_type: &str, fields: Map<String, Value>) -> GuardianResult<Va
     let request_id = next_request_id();
     let body = encode_request(&token, &request_id, request_type, fields);
 
-    let stream = UnixStream::connect(directory.join(SOCKET_FILE))
+    let socket_path = directory.join(SOCKET_FILE);
+    validate_socket(&socket_path)?;
+    let stream = UnixStream::connect(&socket_path)
         .map_err(|error| GuardianError::new("socket_unavailable", error.to_string()))?;
     stream
         .set_read_timeout(Some(TIMEOUT))
@@ -342,6 +455,108 @@ mod tests {
         let request: Value = serde_json::from_str(body.trim_end()).unwrap();
         assert_eq!(request["type"], json!("get_cleanup_preview"));
         assert_eq!(request["previewRef"], json!("preview:1"));
+    }
+
+    /// Builds a data directory that passes every check, so each test can spoil
+    /// exactly one property and attribute the rejection to it.
+    fn valid_directory() -> tempfile::TempDir {
+        let directory = tempfile::tempdir().unwrap();
+        std::fs::set_permissions(directory.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
+        let token = directory.path().join(TOKEN_FILE);
+        std::fs::write(&token, "a1".repeat(32)).unwrap();
+        std::fs::set_permissions(&token, std::fs::Permissions::from_mode(0o600)).unwrap();
+        directory
+    }
+
+    #[test]
+    fn reads_a_token_from_an_owner_only_directory() {
+        let directory = valid_directory();
+        assert_eq!(read_token(directory.path()).unwrap(), "a1".repeat(32));
+    }
+
+    #[test]
+    fn rejects_a_group_or_world_readable_token() {
+        for mode in [0o640, 0o604, 0o666] {
+            let directory = valid_directory();
+            let token = directory.path().join(TOKEN_FILE);
+            std::fs::set_permissions(&token, std::fs::Permissions::from_mode(mode)).unwrap();
+            let error = read_token(directory.path()).unwrap_err();
+            assert_eq!(error.code, "token_invalid", "accepted token mode {mode:o}");
+        }
+    }
+
+    #[test]
+    fn rejects_a_permissive_data_directory() {
+        for mode in [0o755, 0o777, 0o750] {
+            let directory = valid_directory();
+            std::fs::set_permissions(directory.path(), std::fs::Permissions::from_mode(mode))
+                .unwrap();
+            let error = read_token(directory.path()).unwrap_err();
+            std::fs::set_permissions(directory.path(), std::fs::Permissions::from_mode(0o700))
+                .unwrap();
+            assert_eq!(error.code, "socket_unavailable", "accepted directory mode {mode:o}");
+        }
+    }
+
+    #[test]
+    fn refuses_to_follow_a_symlinked_token() {
+        let directory = valid_directory();
+        let elsewhere = tempfile::tempdir().unwrap();
+        let planted = elsewhere.path().join("planted-token");
+        std::fs::write(&planted, "b2".repeat(32)).unwrap();
+        std::fs::set_permissions(&planted, std::fs::Permissions::from_mode(0o600)).unwrap();
+
+        let token = directory.path().join(TOKEN_FILE);
+        std::fs::remove_file(&token).unwrap();
+        std::os::unix::fs::symlink(&planted, &token).unwrap();
+
+        let error = read_token(directory.path()).unwrap_err();
+        assert_eq!(error.code, "socket_unavailable");
+        assert!(error.message.contains("symlink"), "unexpected message: {}", error.message);
+    }
+
+    #[test]
+    fn rejects_a_socket_path_that_is_not_a_socket() {
+        let directory = valid_directory();
+        let socket = directory.path().join(SOCKET_FILE);
+        std::fs::write(&socket, b"").unwrap();
+        std::fs::set_permissions(&socket, std::fs::Permissions::from_mode(0o600)).unwrap();
+
+        let error = validate_socket(&socket).unwrap_err();
+        assert_eq!(error.code, "socket_unavailable");
+        assert!(error.message.contains("not a Unix socket"), "{}", error.message);
+    }
+
+    #[test]
+    fn accepts_an_owner_only_socket_and_rejects_a_permissive_one() {
+        let directory = valid_directory();
+        let socket = directory.path().join(SOCKET_FILE);
+        let _listener = std::os::unix::net::UnixListener::bind(&socket).unwrap();
+
+        std::fs::set_permissions(&socket, std::fs::Permissions::from_mode(0o600)).unwrap();
+        assert!(validate_socket(&socket).is_ok());
+
+        std::fs::set_permissions(&socket, std::fs::Permissions::from_mode(0o666)).unwrap();
+        assert_eq!(validate_socket(&socket).unwrap_err().code, "socket_unavailable");
+    }
+
+    #[test]
+    fn reports_a_missing_token_as_unavailable_not_invalid() {
+        let directory = valid_directory();
+        std::fs::remove_file(directory.path().join(TOKEN_FILE)).unwrap();
+        assert_eq!(read_token(directory.path()).unwrap_err().code, "socket_unavailable");
+    }
+
+    /// Checks the validators against the real service rather than a fixture, so a
+    /// rule that is too strict for the daemon's own layout fails here instead of in
+    /// the app. Requires a running Guardian: `cargo test -- --ignored`.
+    #[test]
+    #[ignore = "requires a running Guardian service"]
+    fn accepts_the_live_guardian_directory_socket_and_token() {
+        let directory = data_directory().unwrap();
+        validate_directory(&directory).expect("live data directory rejected");
+        read_token(&directory).expect("live IPC token rejected");
+        validate_socket(&directory.join(SOCKET_FILE)).expect("live IPC socket rejected");
     }
 
     #[test]

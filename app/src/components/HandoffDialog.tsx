@@ -185,7 +185,7 @@ function HandoffDialog({
             </div>
             <div>
               <dt>Cleanup</dt>
-              <dd>Unavailable</dd>
+              <dd>Not part of this authorization</dd>
             </div>
           </dl>
         )}

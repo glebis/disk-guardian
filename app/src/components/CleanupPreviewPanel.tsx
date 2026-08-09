@@ -1,6 +1,7 @@
 import { truncateDigest } from "./HandoffDialog";
 import { SCOPE_LABELS } from "./StorageStrata";
 import { formatBytes, formatTimestamp } from "../guardian/format";
+import { folderEstimateNote, previewEntryTotal } from "../strings";
 import type { CleanupPreviewManifest } from "../guardian/types";
 
 /**
@@ -71,21 +72,14 @@ function CleanupPreviewPanel({
         <tfoot>
           <tr>
             <th scope="row" colSpan={3}>
-              {manifest.entries.length.toLocaleString()}{" "}
-              {manifest.entries.length === 1 ? "entry" : "entries"}, estimated total
+{previewEntryTotal(manifest.entries.length)}
             </th>
             <td>{formatBytes(manifest.estimatedBytes)}</td>
           </tr>
         </tfoot>
       </table>
 
-      {folders > 0 && (
-        <p className="preview-note">
-          {folders === 1 ? "One entry is a folder" : `${folders} entries are folders`}, so{" "}
-          {folders === 1 ? "its" : "their"} size is the bounded sum the scan observed, not a fresh
-          measurement.
-        </p>
-      )}
+      {folders > 0 && <p className="preview-note">{folderEstimateNote(folders)}</p>}
 
       <ul className="preview-statements">
         <li>Diagnostic evidence is not cleanup approval.</li>

@@ -31,5 +31,8 @@
     "service:install": "node scripts/manage-launch-agent.js install",
     "service:status": "node scripts/manage-launch-agent.js status",
     "service:uninstall": "node scripts/manage-launch-agent.js uninstall"
+  },
+  "dependencies": {
+    "@disk-guardian/trash": "file:native/trash"
   }
 }

@@ -5,6 +5,8 @@ import HandoffDialog from "../components/HandoffDialog";
 import { SCOPE_LABELS, SCOPE_TONES } from "../components/StorageStrata";
 import { useGuardianClient, useGuardianResource } from "../guardian";
 import { candidateKey, isSelectableScope } from "../guardian/cleanup";
+import { groupCandidates, truncateMiddle } from "../guardian/grouping";
+import { selectedItems, stopReasonSentence, unreadableEntries } from "../strings";
 import { asGuardianError } from "../guardian/hooks";
 import { formatBytes, formatTimestamp, parseBytes } from "../guardian/format";
 import type {
@@ -14,13 +16,6 @@ import type {
   DiagnosticsSnapshot,
   GuardianClientError,
 } from "../guardian/types";
-
-const LIMIT_LABELS: Record<string, string> = {
-  max_files: "maximum file count",
-  max_depth: "maximum directory depth",
-  max_duration: "maximum duration",
-  result_limit: "result limit",
-};
 
 interface Growth {
   comparedTo?: string;
@@ -105,8 +100,8 @@ function Sources() {
       <>
         <section className="page-heading">
           <div>
-            <h1>Evidence is unavailable</h1>
-            <p className="page-context">No bounded diagnostic result could be read.</p>
+            <h1>Space sources</h1>
+            <p className="page-context">Where the sample grew.</p>
           </div>
         </section>
         <DegradedBanner error={diagnostics.error} what="Diagnostic evidence" onRetry={diagnostics.reload} />
@@ -118,8 +113,10 @@ function Sources() {
     return (
       <section className="page-heading">
         <div>
-          <h1 aria-live="polite">Reading the last scan…</h1>
-          <p className="page-context">Loading the last bounded diagnostic result.</p>
+          <h1>Space sources</h1>
+          <p className="page-context" aria-live="polite">
+            Reading the last bounded diagnostic result…
+          </p>
         </div>
       </section>
     );
@@ -127,24 +124,23 @@ function Sources() {
 
   const { report } = diagnostics.data;
   const growth = readGrowth(diagnostics.data);
+  const groups = groupCandidates(report.topCandidates);
   const selected = report.topCandidates.filter((candidate) =>
     selection.keys.includes(candidateKey(candidate)),
   );
   let selectedBytes = 0n;
   for (const candidate of selected) selectedBytes += parseBytes(candidate.bytes);
   const unreadable = report.scopes.filter((scope) => !scope.readable);
-  const stopReason =
-    report.limitsHit.length > 0
-      ? report.limitsHit.map((limit) => LIMIT_LABELS[limit] ?? limit).join(", ")
-      : "the scope was exhausted";
+  const stopReason = stopReasonSentence(report.limitsHit);
 
   return (
     <>
       <section className="page-heading">
         <div>
-          <h1>Where the sample grew</h1>
+          <h1>Space sources</h1>
           <p className="page-context">
-            Bounded diagnostic result observed {formatTimestamp(report.observedAt)}.
+            Where the sample grew. Bounded diagnostic result observed{" "}
+            {formatTimestamp(report.observedAt)}.
           </p>
         </div>
         <span className="result-chip">Read only</span>
@@ -159,7 +155,7 @@ function Sources() {
       <section className="limits-strip" aria-label="Scan limits and coverage">
         <div>
           <span>Stop reason</span>
-          <strong>The scan stopped at {stopReason}.</strong>
+          <strong>{stopReason}</strong>
         </div>
         <div>
           <span>Coverage</span>
@@ -170,7 +166,7 @@ function Sources() {
           <strong>
             {report.errorCount === 0
               ? "None"
-              : `${report.errorCount} entr${report.errorCount === 1 ? "y" : "ies"} could not be read`}
+              : unreadableEntries(report.errorCount)}
           </strong>
         </div>
       </section>
@@ -178,65 +174,76 @@ function Sources() {
       <h2 className="section-title">Observed candidates</h2>
       {report.topCandidates.length === 0 && (
         <p className="page-intro">
-          The scan finished without ranking any candidate. Either every scope was empty or the scan stopped at{" "}
-          {stopReason} before reaching a large entry. The scope coverage table below still reports what was
-          measured, and requesting a fresh scan from Overview widens the bounds.
+          The scan finished without ranking any candidate. Either every scope was empty, or it stopped
+          before reaching a large entry. {stopReason} The scope coverage table below still reports what
+          was measured, and requesting a fresh scan from Overview widens the bounds.
         </p>
       )}
-      <section className="source-list">
-        {report.topCandidates.map((candidate, index) => {
-          const delta = growth?.deltas?.[candidate.scope];
-          const key = candidateKey(candidate);
-          const selectable = isSelectableScope(candidate.scope);
-          return (
-            <article className="source-row" key={key}>
-              <div className="source-select">
-                {selectable ? (
-                  <label className="select-box">
-                    <input
-                      type="checkbox"
-                      checked={selection.keys.includes(key)}
-                      onChange={() => selection.toggle(candidate)}
-                    />
-                    <span className="visually-hidden">
-                      Include ~/{candidate.relativePath} in a cleanup preview
-                    </span>
-                  </label>
-                ) : (
-                  <span className="select-unavailable">
-                    Outside cleanup roots
-                  </span>
-                )}
-              </div>
-              <span className={`source-swatch ${SCOPE_TONES[candidate.scope] ?? "slate"}`} aria-hidden="true" />
-              <div className="source-rank">{String(index + 1).padStart(2, "0")}</div>
-              <div className="source-name">
-                <strong>{SCOPE_LABELS[candidate.scope] ?? candidate.scope}</strong>
-                <code>
-                  {candidate.kind === "folder" ? "folder" : "file"} · ~/{candidate.relativePath}
-                </code>
-              </div>
-              <div className="source-size">
-                <strong>{formatBytes(candidate.bytes)}</strong>
-                <span>
-                  {delta && parseBytes(delta) > 0n
-                    ? `+${formatBytes(delta)} since ${growth?.comparedTo ? formatTimestamp(growth.comparedTo) : "the prior scan"}`
-                    : "no comparable growth"}
-                </span>
-              </div>
-            </article>
-          );
-        })}
-      </section>
+      <p className="candidates-hint">
+        Entries that contain one another are listed once, under the outermost entry: moving it to
+        Trash takes everything inside it, so overlapping paths cannot both be selected.
+      </p>
+      {groups.map((group) => (
+        <section className="scope-group" key={group.scope} aria-labelledby={`scope-${group.scope}`}>
+          <h3 className="scope-group-head" id={`scope-${group.scope}`}>
+            <span className={`scope-dot ${SCOPE_TONES[group.scope] ?? "slate"}`} aria-hidden="true" />
+            {SCOPE_LABELS[group.scope] ?? group.scope} · {formatBytes(group.totalBytes)} observed
+          </h3>
+          {(() => {
+            const delta = growth?.deltas?.[group.scope];
+            return delta && parseBytes(delta) > 0n ? (
+              <p className="scope-group-growth">
+                +{formatBytes(delta)} since{" "}
+                {growth?.comparedTo ? formatTimestamp(growth.comparedTo) : "the prior scan"}
+              </p>
+            ) : null;
+          })()}
+          <ul className="candidate-list">
+            {group.rows.map((row) => {
+              const selectable = row.selectable && isSelectableScope(group.scope);
+              return (
+                <li className="candidate-row" key={row.key}>
+                  <div className="candidate-select">
+                    {selectable ? (
+                      <label className="select-box">
+                        <input
+                          type="checkbox"
+                          checked={selection.keys.includes(row.key)}
+                          onChange={() => selection.toggle(row.candidate)}
+                        />
+                        <span className="visually-hidden">
+                          Include ~/{row.candidate.relativePath} in a cleanup preview
+                        </span>
+                      </label>
+                    ) : row.selectable ? (
+                      <span className="select-unavailable">Cleanup can’t reach this scope</span>
+                    ) : null}
+                  </div>
+                  <div className="candidate-name">
+                    <strong>{row.title}</strong>
+                    <code>~/{row.candidate.relativePath}</code>
+                    {row.contains && (
+                      <span className="candidate-detail">
+                        contains …/{truncateMiddle(row.contains)}
+                      </span>
+                    )}
+                    {row.insideOf && (
+                      <span className="candidate-detail">inside {row.insideOf}</span>
+                    )}
+                  </div>
+                  <div className="candidate-size">{formatBytes(row.candidate.bytes)}</div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
 
       <div className="selection-region" role="status" aria-live="polite">
         {selected.length > 0 && (
           <div className="selection-bar">
             <p>
-              <strong>
-                {selected.length} item{selected.length === 1 ? "" : "s"} ·{" "}
-                {formatBytes(selectedBytes)} selected
-              </strong>
+              <strong>{selectedItems(selected.length, formatBytes(selectedBytes))}</strong>
               <span>
                 Selecting entries changes nothing on disk. The Guardian service compiles the preview.
               </span>
@@ -314,7 +321,7 @@ function Sources() {
             {unreadable.length > 0
               ? `${unreadable.map((scope) => SCOPE_LABELS[scope.id] ?? scope.id).join(", ")} could not be fully read, so ${unreadable.length === 1 ? "its" : "their"} totals are lower bounds. `
               : ""}
-            The scan stopped at {stopReason}, so unlisted space is unmeasured rather than empty.
+            {stopReason} Unlisted space is unmeasured rather than empty.
           </p>
         </section>
       )}

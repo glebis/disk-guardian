@@ -1,0 +1,174 @@
+{
+  "name": "disk-guardian",
+  "version": 1,
+  "actor": "macOS developer running local builds, package installs, and coding agents on a single-user machine (INFERRED from docs/product-spec.md §2 and §16.6; no interviewed user exists)",
+  "context": "solo-dev workstation",
+  "hook": "Disk Guardian warns a macOS developer before free space breaks a build, shows bounded read-only evidence of where space went, and can only act after a human signs one specific, expiring authorization. (INFERRED from README.md:6-14, docs/product-spec.md:11-19)",
+  "jtbd": {
+    "situation": "When free space on my Mac is falling toward the point where builds, installs, and temporary writes start failing, and an agent or script is asking to “just clean it up” (INFERRED from docs/product-spec.md:28-35; README.md:18-27)",
+    "motivation": "I want to be warned early, see exactly which folders grew and by how much, and approve one bounded action rather than granting shell or admin access (INFERRED from README.md §Jobs to be done:18-27; docs/product-spec.md §3:39-49)",
+    "outcome": "So I can keep working without a `no space left` failure, and without ever wondering what was deleted or by whose authority (INFERRED from README.md:8-14; docs/destructive-readiness-spec.md §10 Audit:452-500)"
+  },
+  "problem": {
+    "what_hurts": "Existing cleanup tools sit at two unsafe extremes: opaque automatic cleanup the user does not understand, or unrestricted command execution that is hard to audit or bound. Neither gives early warning with evidence. (INFERRED, near-verbatim, from docs/product-spec.md:28-35)",
+    "cost_today": "Low disk space causes application failures, incomplete writes, broken builds, and macOS instability — i.e. lost work and a debugging detour at exactly the wrong moment. (INFERRED from docs/product-spec.md:28-30). Not quantified anywhere in the repo; no time-cost or frequency figure exists.",
+    "current_workaround": "INFERRED, weakly: the repo never names what the user does today. The only observable substitutes are the tools it declines to wrap — Mole and “Disk Cleanup” CLI scripts (docs/product-spec.md:63; README.md:308-311) — plus manual `df`/Finder inspection implied by “without requiring a manual investigation” (README.md:20-21). Granularity gate scores this dimension 1: named alternatives, no described attempt and no account of why it failed."
+  },
+  "needs": {
+    "functional": [
+      "Warn before disk pressure causes avoidable failures, with the cause attached (docs/product-spec.md:41)",
+      "Explain risk from current free space, thresholds, trend, and scan coverage — including when evidence is stale (docs/product-spec.md:42; README.md:127-131)",
+      "Identify meaningful growth sources from bounded, read-only metadata, never file contents (docs/product-spec.md:43, :56-58)",
+      "Show the exact proposed limits — max files, depth, duration, expiry, profile digest — before any approval screen opens (docs/product-spec.md §9:244-264)",
+      "Require a separate explicit human approval per execution authorization, and a separate explicit Start (docs/product-spec.md:46, :88-90)",
+      "Show durable progress, cooperative cancellation, partial coverage, and a terminal report that survives app restart (docs/product-spec.md §10:266-286)",
+      "Keep a local run journal reconciled to Personal Contracts' authoritative signed audit (docs/product-spec.md:47-48; README.md:148-151)",
+      "Run as the current user with no root helper (docs/product-spec.md:49; README.md:12-14)",
+      "State plainly that items moved to Trash are restorable and that space is not reclaimed until Trash is emptied (docs/destructive-readiness-spec.md §13.6)"
+    ],
+    "emotional": [
+      "Calm rather than alarmed — a quiet ambient signal, severity used sparingly, no red dashboard (docs/product-spec.md §11.1:291-299)",
+      "In authority, not managed by the tool — nothing happens that the person did not name and sign (README.md:10-14, :26-27)",
+      "Trusting the number on screen — no green ‘safe’ claim when evidence is partial or stale (docs/product-spec.md:297-298)",
+      "Unembarrassed by the mess — no celebratory cleanup language, the report states what was moved (docs/destructive-readiness-spec.md §13.5)"
+    ],
+    "social": [
+      "Able to show a reviewer or auditor exactly what an automated helper was permitted to do and what it did (INFERRED from docs/destructive-readiness-spec.md §10.1 one chain:454-461; README.md:37)"
+    ]
+  },
+  "switch_forces": {
+    "push": "Today's options force a bad trade: opaque automatic cleanup with weak user understanding, or unrestricted command execution that is difficult to audit or bound (docs/product-spec.md:31-34). Growth investigation is manual (README.md:20-21), and the failure arrives as a broken build rather than a warning (docs/product-spec.md:28-29). INFERRED — stated as a product-spec problem claim, not collected from a user.",
+    "pull": "Bounded evidence plus retained human authority: read-only metadata scans within compiled symbolic roots (docs/product-spec.md:56-59), one-time signed authorizations that expire and cannot be replayed (README.md:132-141), a preview whose exact entry list is reviewable before the approval screen (docs/destructive-readiness-spec.md §13.2), and interface rules that make skips and partial coverage as visible as successes (§13.7). INFERRED from design intent; no user has said this is what pulled them.",
+    "habit": "`df`, Finder's storage pane, GUI space visualizers such as DaisyDisk, and hand-rolled cache-clearing scripts — all of which run in one command and require no approval ceremony. The repo names Mole and Disk Cleanup scripts as the incumbent shape (docs/product-spec.md:63; README.md:308-311); the rest is INFERRED from category, NOT evidenced in the repo. This is the weakest-supported force.",
+    "anxiety": "Two fears, both anticipated in the spec rather than reported by a user. (1) Deletion mistakes — answered by move-to-Trash through a direct macOS API with Put Back, never an unlink (docs/destructive-readiness-spec.md §9), per-entry revalidation before each mutation (§7.3), and no select-all across scopes (§13.1). (2) Ceremony cost — the approval path is genuinely long (product-spec §6's twelve-step journey), and a competing anxiety is that the tool is too heavy to bother with, which nothing in the repo addresses. INFERRED."
+  },
+  "outputs": [
+    "A menu-bar severity signal and quiet macOS notification carrying severity, free-space summary, one plain consequence, and one suggested question (docs/product-spec.md §8.1:196-210)",
+    "An Overview with state, available/total bytes, observation freshness, threshold reasons, trend, and a storage-strata capacity visualization that separates volume capacity from bounded evidence (docs/product-spec.md §7.1, §11.2)",
+    "A Sources view of redacted relative candidates by symbolic scope with observed bytes, growth since the prior comparable scan, scan limits, stop reason, and explicit partial errors (docs/product-spec.md §7.2)",
+    "A scan journal of authorizations and runs across imported/claimed/running/succeeded/failed/cancelled/expired (docs/product-spec.md §7.3)",
+    "Ed25519-signed executor event pages reconciled into Personal Contracts' authoritative audit (README.md:132-151)",
+    "A terminal report naming what was observed or moved, which bound stopped the run, and whether coverage was partial (docs/product-spec.md:100-102; destructive-readiness-spec §10.3)"
+  ],
+  "guardrails": [
+    "No arbitrary shell, subprocess, or command-string execution — ever (docs/product-spec.md §12.1; README.md:12-13)",
+    "No root access and no privileged helper (docs/product-spec.md §12.2)",
+    "No automatic cleanup; every execution needs a fresh human-approved one-time authorization (docs/product-spec.md §12.3, :46)",
+    "No file-content reads during diagnostics and no symlink traversal at any path component (docs/product-spec.md §12.4-6; destructive-readiness-spec §7.2)",
+    "Fixed compiled symbolic roots only; never an agent-supplied absolute path (docs/product-spec.md §12.5, :69-71)",
+    "Cenno must not mint roles, approvals, or authorizations, and must not become the detailed workspace (docs/product-spec.md:65-66, §8.3)",
+    "Corrupt or unavailable trust state fails closed; a crashed writer's lock is never auto-broken (docs/product-spec.md §12.13; docs/architecture.md:130-149)",
+    "Never claim complete disk attribution from a bounded sample (docs/product-spec.md:62; §11.2)",
+    "No celebratory language, no ‘freed’, no green success claim (docs/destructive-readiness-spec.md §13.5)"
+  ],
+  "before_after": {
+    "before": "Free space drops unnoticed until a build fails with `no space left`; the person then guesses, opens a space visualizer or runs a cache-clearing script, and either deletes on hunch or hands an agent broad shell access to sort it out. (INFERRED from docs/product-spec.md:28-35)",
+    "after": "A quiet notification arrives before the failure, naming the cause; the Sources view shows which bounded scopes grew and by how much; if anything is to be removed, the exact entry list, byte estimate, and expiry are reviewed and signed once, the run is startable only by the bound executor, and the report says what moved to Trash and what was skipped. (INFERRED from docs/product-spec.md §6 and destructive-readiness-spec §13)"
+  },
+  "scenarios": [
+    {
+      "title": "The install that would have failed",
+      "vignette": "Before installing dependencies and compiling Tauri on a development machine, the person needs to know whether the free-space reserve is sufficient — an open question the repo itself asks (docs/product-spec.md §16.6). Guardian's trend projection and thresholds answer it before the compile starts, not after it dies halfway."
+    },
+    {
+      "title": "The agent that asked for the disk",
+      "vignette": "An automated helper detects pressure and wants to clean. Instead of a shell, it can only request one predeclared bounded capability, which the person reviews in Personal Contracts with the profile digest, limits, and expiry visible, and signs once. (INFERRED from README.md:26-27; docs/product-spec.md §9)"
+    }
+  ],
+  "trigger": {
+    "type": "event",
+    "detail": "LaunchAgent samples free space every five minutes and crosses a warning or critical byte/basis-point threshold (README.md:126-127; docs/product-spec.md:76-78)"
+  },
+  "odi": {
+    "note": "creator-estimate. Importance and satisfaction are INFERRED from repo emphasis and the maturity of the corresponding implementation, NOT rated by any respondent. Treat ranks as hypotheses to test, not measurements.",
+    "importance_source": "founder_estimate",
+    "satisfaction_source": "founder_estimate",
+    "outcomes": [
+      {
+        "statement": "Minimize the time it takes to learn that free space is trending toward failure when a build, install, or compile is about to run",
+        "stage": "monitor",
+        "touch": "Menu bar / notification",
+        "importance": 9.0,
+        "satisfaction": 3.0,
+        "opportunity_score": 15.0,
+        "evidence": ["e1", "e4"]
+      },
+      {
+        "statement": "Minimize the number of privileges granted to an automated agent when it needs to act on disk pressure",
+        "stage": "confirm",
+        "touch": "Personal Contracts review",
+        "importance": 8.0,
+        "satisfaction": 2.0,
+        "opportunity_score": 14.0,
+        "evidence": ["e2", "e3"]
+      },
+      {
+        "statement": "Minimize the likelihood of removing something still needed when reclaiming space under time pressure",
+        "stage": "execute",
+        "touch": "Disk Guardian Sources view",
+        "importance": 9.0,
+        "satisfaction": 4.0,
+        "opportunity_score": 14.0,
+        "evidence": ["e5"]
+      },
+      {
+        "statement": "Minimize the time it takes to identify which folders caused recent growth when free space drops",
+        "stage": "locate",
+        "touch": "Disk Guardian Sources view",
+        "importance": 8.0,
+        "satisfaction": 4.0,
+        "opportunity_score": 12.0,
+        "evidence": ["e1"]
+      },
+      {
+        "statement": "Minimize the time it takes to confirm what an approved maintenance run actually did when it finishes",
+        "stage": "conclude",
+        "touch": "Scan journal / report",
+        "importance": 7.0,
+        "satisfaction": 3.0,
+        "opportunity_score": 11.0,
+        "evidence": ["e6"]
+      },
+      {
+        "statement": "Increase the likelihood that a removal can be reversed when the wrong item was selected",
+        "stage": "modify",
+        "touch": "Finder Trash",
+        "importance": 8.0,
+        "satisfaction": 5.0,
+        "opportunity_score": 11.0,
+        "evidence": ["e5"]
+      }
+    ]
+  },
+  "evidence": {
+    "source": "repo_documents",
+    "source_detail": "No interview, transcript, or review data exists for this project. Every field is INFERRED from repository documents and code surfaces, cited inline. Quotes below are verbatim from those documents — they are the authors' design claims, NOT user speech.",
+    "ledger": [
+      {"id": "e1", "cite": "README.md:18-21", "quote": "When free space is declining quickly, provide a quiet warning with the cause and understandable safe options before work fails. When folders grow, show the trend and largest sources without requiring a manual investigation.", "kind": "document_claim"},
+      {"id": "e2", "cite": "docs/product-spec.md:34-35", "quote": "Users need early warning, understandable evidence, and safe next actions without granting an agent arbitrary shell, filesystem, or administrator access.", "kind": "document_claim"},
+      {"id": "e3", "cite": "README.md:26-27", "quote": "When automation requests an operation, ask the user to approve one specific, bounded capability—not access to arbitrary commands.", "kind": "document_claim"},
+      {"id": "e4", "cite": "docs/product-spec.md:28-33", "quote": "Low disk space can cause application failures, incomplete writes, broken builds, and macOS instability. Existing cleanup tools often present one of two unsafe extremes: opaque automatic cleanup with weak user understanding; or unrestricted command execution that is difficult to audit or bound.", "kind": "document_claim"},
+      {"id": "e5", "cite": "docs/destructive-readiness-spec.md §13.6", "quote": "The report says items were moved to Trash and can be restored from Finder with Put Back, and states that space is not reclaimed until Trash is emptied.", "kind": "document_claim"},
+      {"id": "e6", "cite": "docs/product-spec.md:100-102", "quote": "The final report states what was observed, which bound stopped the scan, whether coverage was partial, and that no files were changed.", "kind": "document_claim"},
+      {"id": "e7", "cite": "app/src/views/*.tsx + src/cli.js", "quote": "Four prototype views (Overview, Sources, Journal, Settings) and a CLI whose only read paths are once/status/history/scan/diagnostics; every other command is an authority, executor, profile-lifecycle, or authorization operation. No cleanup command exists.", "kind": "observed_behavior"}
+    ],
+    "quotes": [],
+    "weaknesses": [
+      "Actor specificity: 1 — a role is implied (macOS developer) but no named actor with context; the repo never describes a specific person.",
+      "Context/trigger: 2 — a specific moment exists (threshold crossing on a five-minute sample; pre-compile reserve check).",
+      "Current workaround: 1 — alternatives are named (Mole, Disk Cleanup scripts) but no described attempt and no account of why it failed for a real person. DaisyDisk/df are category inference, not repo evidence.",
+      "Measurable outcome: 1 — directional only ('before work fails'). No quantified target: no reserve GB, no lead time, no acceptable skip rate. The repo asks the reserve question and leaves it open (docs/product-spec.md §16.6).",
+      "Evidence quote: 0 — ZERO user quotes exist. Every quote in the ledger is a document claim by the project's own authors. This bundle is a statement of design intent, not validated demand."
+    ]
+  },
+  "open_questions": [
+    "Does anyone actually get warned in time, or does the five-minute LaunchAgent cadence plus threshold defaults still fire after the build has died? No lead-time target is specified.",
+    "Is the approval ceremony (product-spec §6's twelve steps, plus Personal Contracts review) acceptable under the time pressure of a stalled build, or does the person abandon it and run `rm -rf` on a cache directory instead? This is the single biggest risk to the whole thesis and nothing in the repo tests it.",
+    "How much does exact-match revalidation (destructive-readiness §7.3) skip on a live cache directory, and at what skip rate does the report read as useless rather than honest? The spec flags this as open decision 2.",
+    "Do users read 'moved to Trash, space not reclaimed until you empty it' as safety or as the job being unfinished? Guardian deliberately does not empty Trash (§13.6).",
+    "Is 'without granting an agent shell access' a felt fear for this audience, or an author's fear? No user has been asked.",
+    "Does the storage-strata visualization succeed at not implying complete disk attribution, or do people read the sampled proportions as the whole disk anyway (§11.2)?",
+    "Which incumbent does the person actually leave — df, Finder, DaisyDisk, a cache script, or nothing at all? The Habit force is currently the least evidenced of the four."
+  ],
+  "depends_on": []
+}

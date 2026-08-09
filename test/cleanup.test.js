@@ -243,29 +243,96 @@ test('cleanup preview rejects selections the current report does not contain', a
   await rejects([], /non-empty/);
 });
 
-test('cleanup preview rejects a nested selection rather than collapsing it', async (t) => {
-  const { controller, homeDirectory } = await fixture(t, {
-    files: { 'bundle/inner.bin': 'x'.repeat(10) },
+test('cleanup preview rejects overlapping selections at the separator boundary', async (t) => {
+  const { homeDirectory } = await fixture(t, {
+    files: {
+      'Cache/inner.bin': 'x'.repeat(10),
+      'CacheOther/inner.bin': 'y'.repeat(10),
+    },
   });
-  assert.ok(homeDirectory);
+  const store = new CleanupPreviewStore({
+    path: join(homeDirectory, 'overlap-previews.json'),
+    homeDirectory,
+    executorId: 'guardian.local',
+  });
+  // Diagnostics emits the ancestor chain as separate candidates with the same
+  // bytes, which is exactly the shape a selection must not contain.
+  const report = diagnosticReport([
+    { scope: 'user.downloads', kind: 'folder', relativePath: 'Cache', bytes: '10' },
+    { scope: 'user.downloads', kind: 'file', relativePath: 'Cache/inner.bin', bytes: '10' },
+    { scope: 'user.downloads', kind: 'folder', relativePath: 'CacheOther', bytes: '10' },
+    { scope: 'user.downloads', kind: 'file', relativePath: 'CacheOther/inner.bin', bytes: '10' },
+  ]);
+  const compile = (selection) => store.compile({ selection, report, now: NOW });
+  const overlaps = async (selection) => {
+    await assert.rejects(() => compile(selection), (error) => {
+      assert.equal(error.code, 'preview_invalid_selection');
+      assert.match(error.message, /^selection overlaps: /);
+      return true;
+    });
+  };
+
+  // Parent before child, and child before parent — order must not matter.
+  await overlaps([
+    { scope: 'user.downloads', relativePath: 'Cache' },
+    { scope: 'user.downloads', relativePath: 'Cache/inner.bin' },
+  ]);
+  await overlaps([
+    { scope: 'user.downloads', relativePath: 'Cache/inner.bin' },
+    { scope: 'user.downloads', relativePath: 'Cache' },
+  ]);
+  // The same path selected under both kinds is one object, not two entries.
+  // This also proves the check runs before any lstat: no file named Cache
+  // exists on disk, and the rejection happens anyway.
   await assert.rejects(
-    () => new CleanupPreviewStore({
-      path: join(homeDirectory, 'previews.json'),
-      homeDirectory,
-      executorId: 'guardian.local',
-    }).compile({
+    () => store.compile({
       selection: [
-        { scope: 'user.downloads', relativePath: 'bundle' },
-        { scope: 'user.downloads', relativePath: 'bundle/inner.bin' },
+        { scope: 'user.downloads', relativePath: 'Cache', kind: 'folder' },
+        { scope: 'user.downloads', relativePath: 'Cache', kind: 'file' },
       ],
       report: diagnosticReport([
-        { scope: 'user.downloads', kind: 'folder', relativePath: 'bundle', bytes: '10' },
-        { scope: 'user.downloads', kind: 'file', relativePath: 'bundle/inner.bin', bytes: '10' },
+        { scope: 'user.downloads', kind: 'folder', relativePath: 'Cache', bytes: '10' },
+        { scope: 'user.downloads', kind: 'file', relativePath: 'Cache', bytes: '10' },
       ]),
       now: NOW,
     }),
-    /nests/,
+    (error) => error.code === 'preview_invalid_selection'
+      && /^selection overlaps: /.test(error.message),
   );
+
+  // An exact duplicate keeps its own, more specific rejection.
+  await assert.rejects(
+    () => compile([
+      { scope: 'user.downloads', relativePath: 'Cache' },
+      { scope: 'user.downloads', relativePath: 'Cache' },
+    ]),
+    (error) => error.code === 'preview_invalid_selection'
+      && error.message === 'selection contains a duplicate entry',
+  );
+
+  // Siblings sharing a name prefix are not an overlap: the check respects the
+  // separator boundary, so Cache does not swallow CacheOther.
+  const siblings = await compile([
+    { scope: 'user.downloads', relativePath: 'Cache' },
+    { scope: 'user.downloads', relativePath: 'CacheOther' },
+  ]);
+  assert.equal(siblings.manifest.totals.entryCount, 2);
+  assert.equal(siblings.manifest.totals.estimatedBytes, '20');
+
+  // A shared prefix across different scopes is likewise untouched.
+  await mkdir(join(homeDirectory, 'Library', 'Caches', 'Cache'), { recursive: true });
+  const crossScope = await store.compile({
+    selection: [
+      { scope: 'user.downloads', relativePath: 'Cache' },
+      { scope: 'user.caches', relativePath: 'Cache' },
+    ],
+    report: diagnosticReport([
+      { scope: 'user.downloads', kind: 'folder', relativePath: 'Cache', bytes: '10' },
+      { scope: 'user.caches', kind: 'folder', relativePath: 'Cache', bytes: '0' },
+    ]),
+    now: NOW,
+  });
+  assert.equal(crossScope.manifest.totals.entryCount, 2);
 });
 
 // --- enablement --------------------------------------------------------------

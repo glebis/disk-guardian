@@ -1,15 +1,11 @@
+import { ERROR_COPY, UNKNOWN_ERROR_COPY } from "../strings";
 import type { GuardianClientError } from "../guardian/types";
-
-const CODE_EXPLANATIONS: Record<string, string> = {
-  socket_unavailable: "The Guardian service socket is not answering. Monitoring data cannot be read right now.",
-  unauthorized: "This app is not authorised to read Guardian state. No data is being shown.",
-  revision_conflict: "The monitoring policy changed elsewhere before this change was saved.",
-  bridge_error: "The Guardian bridge returned an unexpected failure.",
-};
 
 /**
  * Quiet, non-blocking statement that data is missing. It never renders a value
- * in place of the data it could not read.
+ * in place of the data it could not read, and never surfaces the service's own
+ * message: those sentences are written for a developer, not for the person
+ * looking at the screen. The code stays visible, labelled, for support.
  */
 function DegradedBanner({
   error,
@@ -27,9 +23,9 @@ function DegradedBanner({
       </span>
       <div>
         <strong>{what} is unavailable.</strong>
-        <p>
-          {CODE_EXPLANATIONS[error.code] ?? error.message}{" "}
-          <code>{error.code}</code>
+        <p>{ERROR_COPY[error.code] ?? UNKNOWN_ERROR_COPY}</p>
+        <p className="degraded-code">
+          Error code <code>{error.code}</code>
         </p>
       </div>
       {onRetry && (

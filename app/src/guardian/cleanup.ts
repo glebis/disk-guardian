@@ -15,6 +15,11 @@ export const CLEANUP_ALLOWED_SCOPES: readonly DiagnosticScopeId[] = [
   "user.developer-builds",
 ];
 
+/** Cleanup profiles are the only ones whose runs move anything. */
+export function isCleanupRun(profileId: string): boolean {
+  return profileId.startsWith("guardian.cleanup.");
+}
+
 export function isSelectableScope(scope: string): boolean {
   return (CLEANUP_ALLOWED_SCOPES as readonly string[]).includes(scope);
 }

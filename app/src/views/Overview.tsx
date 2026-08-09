@@ -1,7 +1,9 @@
 import { useMemo } from "react";
 import DegradedBanner from "../components/DegradedBanner";
 import StorageStrata from "../components/StorageStrata";
-import { useGuardianResource } from "../guardian";
+import { isTerminalRun, useGuardianResource } from "../guardian";
+import { isCleanupRun } from "../guardian/cleanup";
+import { lastCleanupSummary, stopReasonSentence } from "../strings";
 import { ageMs, formatAge, formatBytes, formatDuration, formatTimestamp, percentOf } from "../guardian/format";
 import type { Severity } from "../guardian/types";
 
@@ -55,6 +57,21 @@ function Overview({
     return records.sort(
       (a, b) => new Date(b.finishedAt!).getTime() - new Date(a.finishedAt!).getTime(),
     )[0];
+  }, [runs.data]);
+
+  // Only a terminal cleanup run can have moved anything.
+  const lastCleanup = useMemo(() => {
+    const records = Object.values(runs.data?.runs ?? {})
+      .filter((run) => isCleanupRun(run.profileId) && isTerminalRun(run) && run.finishedAt)
+      .sort((a, b) => new Date(b.finishedAt!).getTime() - new Date(a.finishedAt!).getTime());
+    const latest = records[0];
+    if (!latest) return null;
+    const outcomes = latest.result?.outcomes;
+    const moved =
+      outcomes && typeof outcomes === "object"
+        ? Number((outcomes as Record<string, unknown>).trashed ?? 0)
+        : 0;
+    return { moved, finishedAt: latest.finishedAt! };
   }, [runs.data]);
 
   const reloadAll = () => {
@@ -111,7 +128,7 @@ function Overview({
     <>
       <section className="page-heading">
         <div>
-          <h1>{stale ? "Evidence is out of date" : copy.headline}</h1>
+          <h1>{copy.headline}</h1>
           <p className="page-context">
             This Mac, observed {formatAge(sample.observedAt, now)}
             {stale ? ", now stale" : ""}.
@@ -185,17 +202,15 @@ function Overview({
             <h2>What is taking space, and what can I safely review?</h2>
             <p>
               {report
-                ? `A bounded read-only scan observed ${formatBytes(report.totals.bytes)} across ${report.totals.files.toLocaleString()} entries${
-                    report.limitsHit.length > 0 ? `. It stopped at the ${report.limitsHit.join(", ")} bound` : ""
-                  }.`
+                ? `A bounded read-only scan observed ${formatBytes(report.totals.bytes)} across ${report.totals.files.toLocaleString()} entries. ${stopReasonSentence(report.limitsHit)}`
                 : "No bounded diagnostic evidence is available yet."}
             </p>
             <div className="action-row">
               <button className="button primary" type="button" onClick={onOpenSources}>
-                Inspect scan result
+                Open space sources
               </button>
               <button className="button secondary" type="button" onClick={onRequestScan}>
-                Request another scan
+                {latestRun ? "Request another scan" : "Request a scan"}
               </button>
             </div>
           </div>
@@ -233,7 +248,11 @@ function Overview({
         </div>
         <div>
           <span>Changes made</span>
-          <strong>None. Disk Guardian did not modify, move, or delete anything.</strong>
+          <strong>
+            {lastCleanup
+              ? lastCleanupSummary(lastCleanup.moved, formatTimestamp(lastCleanup.finishedAt))
+              : "None — no cleanup has run"}
+          </strong>
         </div>
       </section>
     </>

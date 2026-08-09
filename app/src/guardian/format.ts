@@ -49,6 +49,27 @@ export function gigabytesToBytes(text: string): string | null {
   return (BigInt(whole) * 1_000_000_000n + BigInt(scaled)).toString();
 }
 
+/**
+ * Basis points are the stored and wire unit; the interface speaks percent.
+ * Conversion is exact in both directions: percentages carry at most two
+ * decimals, so the pair is lossless.
+ */
+export function basisPointsToPercent(basisPoints: number): string {
+  const whole = Math.trunc(basisPoints / 100);
+  const remainder = Math.abs(basisPoints % 100);
+  if (remainder === 0) return String(whole);
+  return `${whole}.${String(remainder).padStart(2, "0").replace(/0$/, "")}`;
+}
+
+/** Inverse of basisPointsToPercent; null when the text is not a valid share. */
+export function percentToBasisPoints(text: string): number | null {
+  const trimmed = text.trim();
+  if (!/^\d+(\.\d{1,2})?$/.test(trimmed)) return null;
+  const [whole, fraction = ""] = trimmed.split(".");
+  const points = Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
+  return points > 10000 ? null : points;
+}
+
 export function formatBasisPoints(basisPoints: number): string {
   return `${(basisPoints / 100).toFixed(basisPoints % 100 === 0 ? 0 : 2)}%`;
 }
