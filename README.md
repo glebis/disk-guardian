@@ -1,5 +1,7 @@
 # Disk Guardian
 
+[![CI](https://github.com/glebis/disk-guardian/actions/workflows/ci.yml/badge.svg)](https://github.com/glebis/disk-guardian/actions/workflows/ci.yml)
+
 The standalone product and interface specification is in
 [`docs/product-spec.md`](docs/product-spec.md).
 
