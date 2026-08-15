@@ -11,10 +11,12 @@ function DegradedBanner({
   error,
   what,
   onRetry,
+  retryLabel,
 }: {
   error: GuardianClientError;
   what: string;
   onRetry?: () => void;
+  retryLabel?: string;
 }) {
   return (
     <section className="degraded" role="status">
@@ -30,7 +32,7 @@ function DegradedBanner({
       </div>
       {onRetry && (
         <button className="button secondary" type="button" onClick={onRetry}>
-          Try again
+          {retryLabel ?? "Try again"}
         </button>
       )}
     </section>

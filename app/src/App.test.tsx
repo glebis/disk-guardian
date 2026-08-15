@@ -38,6 +38,16 @@ async function goTo(label: string) {
   fireEvent.click(screen.getByRole("button", { name: label }));
 }
 
+/** Delegates to the base client except for the overridden methods. */
+function wrapClient(base: GuardianClient, overrides: Partial<GuardianClient>): GuardianClient {
+  return new Proxy(base, {
+    get(target, property, receiver) {
+      const override = (overrides as Record<string | symbol, unknown>)[property];
+      return override !== undefined ? override : Reflect.get(target, property, receiver);
+    },
+  });
+}
+
 async function openCleanupReview() {
   await goTo("Space sources");
   fireEvent.click(await screen.findByRole("button", { name: "Review cleanup candidates" }));
@@ -542,6 +552,43 @@ describe("cleanup selection and preview", () => {
     expect(screen.getByText(/nothing here to switch on/)).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Cleanup preview" })).toBeNull();
     disabled.dispose();
+  });
+
+  it("explains a stale-selection rejection and offers to reload the evidence", async () => {
+    const stale = wrapClient(client, {
+      createCleanupPreview: () => Promise.reject(
+        new GuardianClientError("preview_invalid_selection", "selection could not be compiled"),
+      ),
+    });
+    renderApp(stale);
+    await openCleanupReview();
+    fireEvent.click(screen.getByRole("button", { name: "Prepare cleanup preview" }));
+
+    expect(await screen.findByText(/no longer matches what is on this Mac/)).toBeTruthy();
+    expect(screen.getByText("preview_invalid_selection")).toBeTruthy();
+    expect(screen.queryByText(/gave no reason this app can explain/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Reload evidence" })).toBeTruthy();
+  });
+
+  it("warns when the scan behind the review is stale", async () => {
+    const stale = wrapClient(client, {
+      getDiagnostics: async () => {
+        const snapshot = await client.getDiagnostics();
+        return {
+          ...snapshot,
+          report: {
+            ...snapshot.report,
+            observedAt: new Date(FIXED_NOW - 3 * 24 * 60 * 60 * 1000).toISOString(),
+          },
+        };
+      },
+    });
+    renderApp(stale);
+    await openCleanupReview();
+
+    expect(await screen.findByText(/This scan is stale — observed 3 days ago/)).toBeTruthy();
+    expect(screen.getByText(/disk-guardian scan/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Reload evidence" })).toBeTruthy();
   });
 });
 

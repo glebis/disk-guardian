@@ -166,6 +166,14 @@ export const ERROR_COPY: Record<string, string> = {
     "That authorization expired before it started. Request a new one in Personal Contracts.",
   preview_not_found:
     "That cleanup preview is no longer stored. Select the entries again to compile a new one.",
+  preview_invalid_selection:
+    "The selection no longer matches what is on this Mac — entries changed or disappeared since the scan they came from. Run a fresh scan, reload the evidence, and select again.",
+  preview_unavailable:
+    "There is no diagnostic report to compile a preview against. Run a scan first, then select the entries again.",
+  cleanup_unavailable:
+    "The Trash adapter is not available on this Mac, so cleanup cannot run. Read-only monitoring is unaffected.",
+  cleanup_run_active:
+    "A cleanup run is already in progress. Wait for it to finish before preparing another preview.",
   unknown_candidate:
     "One of the selected entries is not in the latest scan result. Request a fresh scan, then select again.",
   scope_not_allowed:

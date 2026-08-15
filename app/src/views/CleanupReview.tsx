@@ -5,7 +5,7 @@ import HandoffDialog from "../components/HandoffDialog";
 import { SCOPE_LABELS, SCOPE_TONES } from "../components/StorageStrata";
 import { asGuardianError, useGuardianClient, useGuardianResource } from "../guardian";
 import { candidateKey, isSelectableScope } from "../guardian/cleanup";
-import { formatBytes, parseBytes } from "../guardian/format";
+import { ageMs, formatAge, formatBytes, parseBytes } from "../guardian/format";
 import { groupCandidates } from "../guardian/grouping";
 import { selectedItems } from "../strings";
 import type {
@@ -16,6 +16,15 @@ import type {
 } from "../guardian/types";
 
 type Preset = "verified" | "caches" | "custom";
+
+/**
+ * A preview compiles against the live filesystem, so evidence older than this
+ * is likely to name entries that changed or disappeared since the scan.
+ */
+const STALE_REPORT_MS = 24 * 60 * 60 * 1000;
+
+/** Preview rejections a fresh scan plus evidence reload can plausibly fix. */
+const RELOADABLE_PREVIEW_ERRORS = new Set(["preview_invalid_selection", "preview_unavailable"]);
 
 function presetKeys(candidates: DiagnosticCandidate[], preset: Exclude<Preset, "custom">): string[] {
   const allowed = preset === "caches" ? new Set(["user.caches"]) : new Set(["user.caches", "user.developer-builds"]);
@@ -39,6 +48,8 @@ export default function CleanupReview({ onBack }: { onBack: () => void }) {
 
   const candidates = diagnostics.data?.report.topCandidates ?? [];
   const groups = useMemo(() => groupCandidates(candidates), [candidates]);
+  const reportAge = diagnostics.data ? ageMs(diagnostics.data.report.observedAt, Date.now()) : null;
+  const reportStale = reportAge !== null && reportAge > STALE_REPORT_MS;
 
   useEffect(() => {
     if (initialized || candidates.length === 0) return;
@@ -106,6 +117,21 @@ export default function CleanupReview({ onBack }: { onBack: () => void }) {
 
       {diagnostics.data && (
         <>
+          {reportStale && (
+            <section className="notice stale" role="status">
+              <strong>This scan is stale — observed {formatAge(diagnostics.data.report.observedAt, Date.now())}.</strong>
+              <p>
+                A cleanup preview only compiles against what is on this Mac right now, and entries may
+                have changed or disappeared since. Run a fresh scan (disk-guardian scan), then reload
+                this evidence before selecting.
+              </p>
+              <div>
+                <button className="button secondary" type="button" onClick={diagnostics.reload}>
+                  Reload evidence
+                </button>
+              </div>
+            </section>
+          )}
           <section className="preset-panel" aria-labelledby="cleanup-presets-title">
             <div>
               <h2 id="cleanup-presets-title">Choose a preset</h2>
@@ -180,7 +206,14 @@ export default function CleanupReview({ onBack }: { onBack: () => void }) {
           <strong>Cleanup is not enabled on this Mac.</strong>
           <p>The Guardian service refused to compile a preview. There is nothing here to switch on; nothing can be enabled from this screen.</p>
         </section>
-      ) : error ? <DegradedBanner error={error} what="The cleanup preview" /> : null}
+      ) : error ? (
+        <DegradedBanner
+          error={error}
+          what="The cleanup preview"
+          onRetry={RELOADABLE_PREVIEW_ERRORS.has(error.code) ? diagnostics.reload : undefined}
+          retryLabel="Reload evidence"
+        />
+      ) : null}
 
       {manifest && <CleanupPreviewPanel manifest={manifest} onRequestApproval={() => setShowHandoff(true)} />}
       {showHandoff && summary && <HandoffDialog cleanup={summary} onClose={() => setShowHandoff(false)} />}
