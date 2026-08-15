@@ -72,7 +72,7 @@ function Workspace() {
 
   return (
     <div className="shell">
-      <header className="titlebar">
+      <header className={`titlebar${"__TAURI_INTERNALS__" in window ? " native" : ""}`}>
         {/* Decorative traffic lights are for the web prototype only; the
             native shell shows macOS's real window controls in the overlay. */}
         {!("__TAURI_INTERNALS__" in window) && (
