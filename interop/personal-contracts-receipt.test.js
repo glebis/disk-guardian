@@ -13,30 +13,41 @@ import {
   resolveGuardianPaths,
   verifyAuthorizationReceipt,
 } from '../src/index.js';
-import {
-  fingerprintAuthorizationReceiptKey,
-  digestProfileLifecycle,
-  emptyState,
-  getCapabilityProfile as getPersonalContractsProfile,
-  signAuthorizationReceipt,
-  signProfileLifecycleManifest,
-} from '../../personal-contracts/src/index.js';
+import { existsSync } from 'node:fs';
+
+// The wire contract is verified against the real Personal Contracts
+// implementation when its sibling checkout exists. Elsewhere (for example CI,
+// where only this repository is present) these tests skip explicitly rather
+// than fail on the missing module.
+const personalContractsUrl = new URL('../../personal-contracts/src/index.js', import.meta.url);
+const personalContracts = existsSync(personalContractsUrl) ? await import(personalContractsUrl) : null;
+const skipWithoutPersonalContracts = personalContracts
+  ? false
+  : 'requires the personal-contracts sibling checkout';
 
 const ISSUED_AT = '2026-08-08T10:00:00.000Z';
 const NOW = '2026-08-08T10:01:00.000Z';
 const EXPIRES_AT = '2026-08-08T11:00:00.000Z';
-const { privateKey, publicKey } = generateKeyPairSync('ed25519');
-const publicKeyFingerprint = fingerprintAuthorizationReceiptKey(publicKey);
-const keyId = `pc-ed25519-${publicKeyFingerprint.slice(7, 39)}`;
-const personalContractsProfile = getPersonalContractsProfile('guardian.scan.safe', 1);
 const guardianProfile = getGuardianProfile('guardian.scan.safe', 1);
-const profileLifecycle = emptyState().profileLifecycle;
-const profileLifecycleDigest = digestProfileLifecycle(profileLifecycle);
-const lifecycleManifest = signProfileLifecycleManifest(profileLifecycle, {
-  issuerKeyId: keyId,
-  publicKeyFingerprint,
-  privateKey,
-});
+
+let privateKey; let publicKey; let publicKeyFingerprint; let keyId;
+let personalContractsProfile; let profileLifecycle; let profileLifecycleDigest;
+let lifecycleManifest; let signAuthorizationReceipt;
+
+if (personalContracts) {
+  ({ signAuthorizationReceipt } = personalContracts);
+  ({ privateKey, publicKey } = generateKeyPairSync('ed25519'));
+  publicKeyFingerprint = personalContracts.fingerprintAuthorizationReceiptKey(publicKey);
+  keyId = `pc-ed25519-${publicKeyFingerprint.slice(7, 39)}`;
+  personalContractsProfile = personalContracts.getCapabilityProfile('guardian.scan.safe', 1);
+  profileLifecycle = personalContracts.emptyState().profileLifecycle;
+  profileLifecycleDigest = personalContracts.digestProfileLifecycle(profileLifecycle);
+  lifecycleManifest = personalContracts.signProfileLifecycleManifest(profileLifecycle, {
+    issuerKeyId: keyId,
+    publicKeyFingerprint,
+    privateKey,
+  });
+}
 
 function authorization(overrides = {}) {
   return {
@@ -77,7 +88,7 @@ const verification = {
   },
 };
 
-test('Personal Contracts signed scan receipt verifies unchanged in Disk Guardian', () => {
+test('Personal Contracts signed scan receipt verifies unchanged in Disk Guardian', { skip: skipWithoutPersonalContracts }, () => {
   assert.equal(personalContractsProfile.digest, guardianProfile.digest);
   const receipt = sign();
   assert.deepEqual(verifyAuthorizationReceipt(receipt, verification), receipt);
@@ -85,7 +96,7 @@ test('Personal Contracts signed scan receipt verifies unchanged in Disk Guardian
   assert.equal(receipt.authorization.progress, undefined);
 });
 
-test('Disk Guardian rejects a signed but uncompiled profile digest', () => {
+test('Disk Guardian rejects a signed but uncompiled profile digest', { skip: skipWithoutPersonalContracts }, () => {
   const receipt = sign(authorization({
     profile: {
       ...authorization().profile,
@@ -98,7 +109,7 @@ test('Disk Guardian rejects a signed but uncompiled profile digest', () => {
   );
 });
 
-test('Disk Guardian detects receipt tampering and duplicate import', () => {
+test('Disk Guardian detects receipt tampering and duplicate import', { skip: skipWithoutPersonalContracts }, () => {
   const receipt = sign();
   const tampered = structuredClone(receipt);
   tampered.authorization.parameters.maxDepth = 7;
@@ -114,7 +125,7 @@ test('Disk Guardian detects receipt tampering and duplicate import', () => {
   );
 });
 
-test('Personal Contracts receipt drives one fixed read-only Guardian scan end to end', async (t) => {
+test('Personal Contracts receipt drives one fixed read-only Guardian scan end to end', { skip: skipWithoutPersonalContracts }, async (t) => {
   const root = await mkdtemp(join(tmpdir(), 'guardian-personal-contracts-e2e-'));
   t.after(async () => {
     const { execFile } = await import('node:child_process');

@@ -16,11 +16,19 @@ import {
   requestGuardianStatus,
   resolveGuardianPaths,
 } from '../src/index.js';
-import {
-  digestProfileLifecycle,
-  emptyState as emptyContractState,
-  signProfileLifecycleManifest,
-} from '../../personal-contracts/src/index.js';
+import { existsSync } from 'node:fs';
+
+// The authority-ceremony CLI test exercises the real Personal Contracts
+// signing helpers when the sibling checkout exists; elsewhere (for example
+// CI, where only this repository is present) it skips explicitly.
+const personalContractsUrl = new URL('../../personal-contracts/src/index.js', import.meta.url);
+const personalContracts = existsSync(personalContractsUrl) ? await import(personalContractsUrl) : null;
+const skipWithoutPersonalContracts = personalContracts
+  ? false
+  : 'requires the personal-contracts sibling checkout';
+const emptyContractState = personalContracts?.emptyState;
+const digestContractProfileLifecycle = personalContracts?.digestProfileLifecycle;
+const signContractProfileLifecycleManifest = personalContracts?.signProfileLifecycleManifest;
 
 const execFile = promisify(execFileCallback);
 const cliPath = resolve('src/cli.js');
@@ -182,7 +190,7 @@ test('daemon restart with a held execution lock keeps monitoring live and execut
   assert.deepEqual(JSON.parse(await readFile(paths.authorizedRunPath, 'utf8')), runState);
 });
 
-test('CLI explicitly pins Personal Contracts and imports a signed receipt once', async (t) => {
+test('CLI explicitly pins Personal Contracts and imports a signed receipt once', { skip: skipWithoutPersonalContracts }, async (t) => {
   const homeDirectory = await mkdtemp(join(tmpdir(), 'disk-guardian-authority-home-'));
   const dataDirectory = join(homeDirectory, 'guardian-data');
   t.after(() => execFile('/usr/bin/trash', [homeDirectory]));
@@ -205,8 +213,8 @@ test('CLI explicitly pins Personal Contracts and imports a signed receipt once',
   const keyId = `pc-ed25519-${publicKeyFingerprint.slice(7, 39)}`;
   const profile = getCapabilityProfile('guardian.scan.safe', 1);
   const lifecycle = emptyContractState().profileLifecycle;
-  const lifecycleDigest = digestProfileLifecycle(lifecycle);
-  const manifest = signProfileLifecycleManifest(lifecycle, {
+  const lifecycleDigest = digestContractProfileLifecycle(lifecycle);
+  const manifest = signContractProfileLifecycleManifest(lifecycle, {
     issuerKeyId: keyId,
     publicKeyFingerprint,
     privateKey,

@@ -5,14 +5,19 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 
+import { existsSync } from 'node:fs';
+
 import { fingerprintPublicKey } from '../src/receipts.js';
 import { ProfileLifecycleReplica, digestProfileLifecycle } from '../src/profile-lifecycle.js';
-import {
-  emptyState,
-  execute,
-  getCapabilityProfile,
-  signProfileLifecycleManifest,
-} from '../../personal-contracts/src/index.js';
+
+// The signed lifecycle history is produced by the real Personal Contracts
+// kernel when its sibling checkout exists; elsewhere (for example CI, where
+// only this repository is present) this test skips explicitly.
+const personalContractsUrl = new URL('../../personal-contracts/src/index.js', import.meta.url);
+const personalContracts = existsSync(personalContractsUrl) ? await import(personalContractsUrl) : null;
+const skipWithoutPersonalContracts = personalContracts
+  ? false
+  : 'requires the personal-contracts sibling checkout';
 
 function signer() {
   const { privateKey, publicKey } = generateKeyPairSync('ed25519');
@@ -23,7 +28,10 @@ function signer() {
   };
 }
 
-test('verified lifecycle replica is contiguous and retirement blocks only the exact current identity', async (t) => {
+test('verified lifecycle replica is contiguous and retirement blocks only the exact current identity', { skip: skipWithoutPersonalContracts }, async (t) => {
+  const {
+    emptyState, execute, getCapabilityProfile, signProfileLifecycleManifest,
+  } = personalContracts;
   const root = await mkdtemp(join(tmpdir(), 'guardian-lifecycle-'));
   t.after(async () => {
     const { execFile } = await import('node:child_process');
