@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Hardened-runtime entitlements for the Disk Guardian desktop app.
+	     The app needs no sandbox or JIT exceptions: it is a WKWebView shell
+	     whose privileged work lives in the separate Guardian LaunchAgent.
+	     Keep this list empty unless a concrete codesign failure requires an
+	     exception, and record the reason alongside any addition. -->
+</dict>
+</plist>

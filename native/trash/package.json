@@ -2,6 +2,7 @@
   "name": "@disk-guardian/trash",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "Minimal N-API addon that moves one item to Trash via NSFileManager trashItemAtURL:resultingItemURL:error:.",
   "os": [
     "darwin"

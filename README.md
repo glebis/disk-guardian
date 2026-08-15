@@ -281,6 +281,38 @@ Installation provisions both client credentials before stopping the existing
 service. A legacy owner-only regular `ipc-token` is then moved to Trash; an
 ambiguous legacy path fails the cutover. There is no shared-token compatibility.
 
+## Release signing
+
+The desktop bundle is configured for hardened-runtime signing with an explicit
+entitlements file (`app/src-tauri/entitlements.plist`, intentionally empty).
+Credentials stay in the environment; none are committed to the repository.
+
+```sh
+cd app
+
+# Signing identity (Developer ID Application certificate in the login keychain)
+export APPLE_SIGNING_IDENTITY="Developer ID Application: Your Name (TEAMID)"
+
+# Notarization credentials: either app-specific password…
+export APPLE_ID="you@example.com"
+export APPLE_PASSWORD="xxxx-xxxx-xxxx-xxxx"
+export APPLE_TEAM_ID="TEAMID"
+
+# …or App Store Connect API key
+# export APPLE_API_KEY="/path/to/AuthKey_KEYID.p8"
+# export APPLE_API_ISSUER="issuer-uuid"
+
+npm run tauri build
+```
+
+When the identity and notarization variables are set, `tauri build` signs the
+`.app` with the hardened runtime, submits it for notarization, and staples the
+ticket. Without `APPLE_SIGNING_IDENTITY` the bundle falls back to ad-hoc
+signing, which is acceptable for local testing only — never for distribution.
+Verify a produced bundle with
+`codesign --verify --deep --strict --verbose=2` and
+`spctl --assess --type execute -vv`.
+
 ## Remaining integration gates
 
 1. Add a coordinated UI for the implemented executor-attestation ceremony.

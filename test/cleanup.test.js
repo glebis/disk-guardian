@@ -365,9 +365,21 @@ test('a missing Trash addon disables cleanup while read-only scanning still runs
     () => context.controller.createCleanupPreview([{ scope: 'user.downloads', relativePath: 'a.bin' }]),
     (error) => error.code === 'cleanup_unavailable',
   );
-  // §9.4: the real addon is genuinely absent in this repo, and asking for it
-  // produces the typed unavailable reason rather than a fallback mechanism.
-  assert.throws(loadTrashAddon, (error) => error.code === 'trash_addon_unavailable');
+  // §9.4: there is no fallback mechanism. Absence is simulated through the
+  // injected loader (the built addon may or may not be present in this repo):
+  // a module that cannot be required, or one that does not export exactly
+  // `trashItem`, produces the typed unavailable reason.
+  const missingModule = () => {
+    throw new Error("Cannot find module '@disk-guardian/trash'");
+  };
+  assert.throws(
+    () => loadTrashAddon({ require: missingModule }),
+    (error) => error.code === 'trash_addon_unavailable',
+  );
+  assert.throws(
+    () => loadTrashAddon({ require: () => ({}) }),
+    (error) => error.code === 'trash_addon_unavailable',
+  );
 
   const scanReceipt = signedReceipt(context.privateKey, context.publicKey, 'authorization-scan-still-works', {
     profile: getCapabilityProfile('guardian.scan.safe', 1),
