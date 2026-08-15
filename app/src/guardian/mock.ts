@@ -121,17 +121,19 @@ export class MockGuardianClient implements GuardianClient {
         startedAt: iso(-2_399_000, this.baseline),
         finishedAt: iso(-2_386_400, this.baseline),
         result: {
-          outcomes: {
+          kind: "cleanup",
+          counts: {
             trashed: 12,
-            "skipped-changed": 2,
-            "skipped-unreadable": 0,
-            "skipped-bound": 0,
+            skippedChanged: 2,
+            skippedUnreadable: 0,
+            skippedBound: 0,
             failed: 0,
           },
           bytesMoved: "1200000000",
-          folderEstimated: true,
+          bytesMovedExact: "0",
+          bytesMovedEstimated: "1200000000",
           stopReason: "completed",
-          partial: false,
+          folderBytesAreEstimates: true,
         },
       },
       "authorization-5c1d77e0": {

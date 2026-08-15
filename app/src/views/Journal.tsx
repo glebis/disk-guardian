@@ -36,20 +36,20 @@ const CLEANUP_STATUS_NOTES: Partial<Record<RunStatus, string>> = {
 
 const OUTCOME_LABELS: Array<[string, string]> = [
   ["trashed", "Moved to Trash"],
-  ["skipped-changed", "Skipped — changed since the scan"],
-  ["skipped-unreadable", "Skipped — could not be read"],
-  ["skipped-bound", "Not attempted — a bound was reached"],
+  ["skippedChanged", "Skipped — changed since the scan"],
+  ["skippedUnreadable", "Skipped — could not be read"],
+  ["skippedBound", "Not attempted — a bound was reached"],
   ["failed", "Failed when the move was attempted"],
 ];
 
 function readOutcomes(result: Record<string, unknown> | undefined): Record<string, number> {
-  const outcomes = result?.outcomes;
-  if (!outcomes || typeof outcomes !== "object") return {};
-  const counts: Record<string, number> = {};
-  for (const [key, value] of Object.entries(outcomes as Record<string, unknown>)) {
-    if (typeof value === "number") counts[key] = value;
+  const counts = result?.counts;
+  if (!counts || typeof counts !== "object") return {};
+  const outcomes: Record<string, number> = {};
+  for (const [key, value] of Object.entries(counts as Record<string, unknown>)) {
+    if (typeof value === "number") outcomes[key] = value;
   }
-  return counts;
+  return outcomes;
 }
 
 /**
@@ -62,9 +62,9 @@ function cleanupSummary(result: Record<string, unknown> | undefined): string | n
   const moved = counts.trashed ?? 0;
   const bytes = typeof result.bytesMoved === "string" ? formatBytes(result.bytesMoved) : null;
   const parts = [movedToTrash(moved, bytes ?? "no measured bytes")];
-  const changed = counts["skipped-changed"] ?? 0;
-  const unreadable = counts["skipped-unreadable"] ?? 0;
-  const bound = counts["skipped-bound"] ?? 0;
+  const changed = counts.skippedChanged ?? 0;
+  const unreadable = counts.skippedUnreadable ?? 0;
+  const bound = counts.skippedBound ?? 0;
   const failed = counts.failed ?? 0;
   if (changed > 0) parts.push(skippedChanged(changed));
   if (unreadable > 0) parts.push(skippedUnreadable(unreadable));

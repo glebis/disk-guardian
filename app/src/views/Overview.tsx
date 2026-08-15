@@ -66,10 +66,10 @@ function Overview({
       .sort((a, b) => new Date(b.finishedAt!).getTime() - new Date(a.finishedAt!).getTime());
     const latest = records[0];
     if (!latest) return null;
-    const outcomes = latest.result?.outcomes;
+    const counts = latest.result?.counts;
     const moved =
-      outcomes && typeof outcomes === "object"
-        ? Number((outcomes as Record<string, unknown>).trashed ?? 0)
+      counts && typeof counts === "object"
+        ? Number((counts as Record<string, unknown>).trashed ?? 0)
         : 0;
     return { moved, finishedAt: latest.finishedAt! };
   }, [runs.data]);
