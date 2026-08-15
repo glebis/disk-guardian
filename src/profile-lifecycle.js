@@ -42,13 +42,31 @@ function exact(value, fields, label) {
   }
 }
 
+// A cleanup profile with no adapter behind it is retired at genesis, and the
+// only state transitions this replica ever accepts are one active-to-retired
+// retirement or the introduction of exactly one compiled profile carrying this
+// exact bootstrap entry. guardian.cleanup.trash is the one cleanup profile
+// with a real adapter; it is not gated here but by the two independent
+// conditions of destructive-readiness spec §5.5 — the explicit enablement
+// setting and a loaded Trash addon — plus a signed Personal Contracts
+// authorization.
+function safeBootstrapProfiles() {
+  return CAPABILITY_PROFILES.map(({ id, version, digest, operation, adapterId }) => (
+    operation === 'cleanup' && adapterId !== CLEANUP_TRASH_ADAPTER_ID
+      ? { id, version, digest, state: 'retired',
+        reason: 'Cleanup execution adapter is not available in this MVP.',
+        retiredBy: 'system:migration', retiredAt: '1970-01-01T00:00:00.000Z' }
+      : { id, version, digest, state: 'active' }));
+}
+
 function validateManifest(manifest, authority) {
   exact(manifest, ['schemaVersion', 'protocol', 'issuer', 'generation', 'previousDigest', 'issuedAt', 'profiles', 'signature'], 'profile lifecycle manifest');
   if (manifest.schemaVersion !== 1 || manifest.protocol !== PROFILE_LIFECYCLE_PROTOCOL
     || !Number.isSafeInteger(manifest.generation) || manifest.generation < 1
     || !SHA256.test(manifest.previousDigest ?? '')
     || !ISO.test(manifest.issuedAt ?? '') || new Date(manifest.issuedAt).toISOString() !== manifest.issuedAt
-    || !Array.isArray(manifest.profiles) || manifest.profiles.length !== CAPABILITY_PROFILES.length) {
+    || !Array.isArray(manifest.profiles) || manifest.profiles.length < 1
+    || manifest.profiles.length > CAPABILITY_PROFILES.length) {
     throw new TypeError('profile lifecycle manifest schema is invalid');
   }
   exact(manifest.issuer, ['keyId', 'publicKeyFingerprint'], 'profile lifecycle issuer');
@@ -56,8 +74,11 @@ function validateManifest(manifest, authority) {
     || manifest.issuer.publicKeyFingerprint !== authority.publicKeyFingerprint) {
     throw new TypeError('profile lifecycle manifest is not signed by the current active authority');
   }
-  for (const [index, compiled] of CAPABILITY_PROFILES.entries()) {
-    const entry = manifest.profiles[index];
+  // The compiled registry may grow after a lifecycle was initialized, so a
+  // manifest may cover a prefix of the registry; profiles are only ever
+  // appended in compiled order by the introduction transition.
+  for (const [index, entry] of manifest.profiles.entries()) {
+    const compiled = CAPABILITY_PROFILES[index];
     const expectedFields = entry?.state === 'retired'
       ? ['id', 'version', 'digest', 'state', 'reason', 'retiredBy', 'retiredAt']
       : ['id', 'version', 'digest', 'state'];
@@ -160,18 +181,9 @@ function validateReplica(value, trustedIssuers) {
       if (entry.manifest.generation !== 1 || entry.manifest.previousDigest !== PROFILE_LIFECYCLE_GENESIS_DIGEST) {
         throw new TypeError('profile lifecycle history does not start at genesis');
       }
-      // A cleanup profile with no adapter behind it is retired at genesis, and
-      // the only transition this replica ever accepts is active-to-retired.
-      // guardian.cleanup.trash is the one cleanup profile with a real adapter;
-      // it is not gated here but by the two independent conditions of
-      // destructive-readiness spec §5.5 — the explicit enablement setting and a
-      // loaded Trash addon — plus a signed Personal Contracts authorization.
-      const expected = CAPABILITY_PROFILES.map(({ id, version, digest, operation, adapterId }) => (
-        operation === 'cleanup' && adapterId !== CLEANUP_TRASH_ADAPTER_ID
-          ? { id, version, digest, state: 'retired',
-            reason: 'Cleanup execution adapter is not available in this MVP.',
-            retiredBy: 'system:migration', retiredAt: '1970-01-01T00:00:00.000Z' }
-          : { id, version, digest, state: 'active' }));
+      // Genesis may predate registry growth: it must match the safe compiled
+      // bootstrap prefix for the profiles it covers.
+      const expected = safeBootstrapProfiles().slice(0, entry.manifest.profiles.length);
       if (entry.manifest.issuedAt !== '1970-01-01T00:00:00.000Z'
         || canonical(entry.manifest.profiles) !== canonical(expected)) {
         throw new TypeError('profile lifecycle genesis does not match the safe compiled bootstrap');
@@ -179,6 +191,17 @@ function validateReplica(value, trustedIssuers) {
     } else if (entry.manifest.generation !== prior.manifest.generation + 1
       || entry.manifest.previousDigest !== prior.digest) {
       throw new TypeError('profile lifecycle stored history is not contiguous');
+    } else if (entry.manifest.profiles.length === prior.manifest.profiles.length + 1) {
+      // Introduction: exactly one compiled profile appears, in registry order,
+      // carrying its exact bootstrap state; every earlier entry is untouched.
+      const before = prior.manifest.profiles;
+      const after = entry.manifest.profiles;
+      const prefixUnchanged = before.every((profile, profileIndex) => (
+        canonical(profile) === canonical(after[profileIndex])));
+      if (!prefixUnchanged || canonical(after[after.length - 1])
+        !== canonical(safeBootstrapProfiles()[after.length - 1])) {
+        throw new TypeError('profile lifecycle update is not one exact compiled-profile introduction');
+      }
     } else {
       const changes = entry.manifest.profiles.map((profile, profileIndex) => ({
         before: prior.manifest.profiles[profileIndex], after: profile,

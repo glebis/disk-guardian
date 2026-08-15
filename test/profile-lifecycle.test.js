@@ -120,3 +120,87 @@ test('verified lifecycle replica is contiguous and retirement blocks only the ex
   await writeFile(path, `${JSON.stringify(stored)}\n`, { mode: 0o600 });
   await assert.rejects(replica.read(trustedIssuers), /digest|contiguous/);
 });
+
+test('a pre-registry-growth replica accepts the exact introduction of the next compiled profile', { skip: skipWithoutPersonalContracts }, async (t) => {
+  const {
+    emptyState, execute, getCapabilityProfile, signProfileLifecycleManifest,
+  } = personalContracts;
+  const root = await mkdtemp(join(tmpdir(), 'guardian-lifecycle-intro-'));
+  t.after(async () => {
+    const { execFile } = await import('node:child_process');
+    await new Promise((resolve) => execFile('/usr/bin/trash', [root], () => resolve()));
+  });
+  const replica = new ProfileLifecycleReplica(join(root, 'profile-lifecycle.json'));
+  const authority = signer();
+  const trustedIssuers = { [authority.keyId]: {
+    publicKey: authority.publicKey, publicKeyFingerprint: authority.publicKeyFingerprint,
+  } };
+  const sign = (lifecycle) => signProfileLifecycleManifest(lifecycle, {
+    issuerKeyId: authority.keyId,
+    publicKeyFingerprint: authority.publicKeyFingerprint,
+    privateKey: authority.privateKey,
+  });
+
+  // Genesis predates the registry growth: a prefix without guardian.cleanup.trash.
+  const prefix = emptyState();
+  prefix.profileLifecycle.profiles = prefix.profileLifecycle.profiles.slice(0, 2);
+  const accepted1 = await replica.import(sign(prefix.profileLifecycle), authority, trustedIssuers);
+  assert.equal(accepted1.manifest.generation, 1);
+
+  const trash = getCapabilityProfile('guardian.cleanup.trash', 1);
+  const introduced = execute(prefix, {
+    type: 'introduceCapabilityProfile',
+    profile: { id: trash.id, version: trash.version, digest: trash.digest },
+    expectedGeneration: 1,
+  }, { actor: 'owner@example.com', now: '2026-08-15T10:00:00.000Z' });
+  assert.equal(introduced.decision.outcome, 'allow');
+  const accepted2 = await replica.import(
+    sign(introduced.state.profileLifecycle), authority, trustedIssuers);
+  assert.equal(accepted2.manifest.generation, 2);
+
+  const state = await replica.executionState(1, accepted1.digest, trash, trustedIssuers);
+  assert.equal(state.state, 'active');
+  assert.equal(state.executableNow, true);
+  assert.equal(state.generation, 2);
+
+  // Exact replay of the introduction is idempotent.
+  assert.equal(
+    (await replica.import(sign(introduced.state.profileLifecycle), authority, trustedIssuers)).digest,
+    accepted2.digest,
+  );
+
+  // Negative transitions are checked on fresh replicas so they reach the
+  // transition rule rather than the earlier fork rejection.
+  const freshReplica = async (name) => {
+    const instance = new ProfileLifecycleReplica(join(root, name));
+    await instance.import(sign(prefix.profileLifecycle), authority, trustedIssuers);
+    return instance;
+  };
+
+  // A forged introduction whose appended entry is retired instead of carrying
+  // the bootstrap state is rejected.
+  const forged = structuredClone(prefix.profileLifecycle);
+  forged.profiles.push({
+    id: trash.id, version: trash.version, digest: trash.digest, state: 'retired',
+    reason: 'Cleanup execution adapter is not available in this MVP.',
+    retiredBy: 'system:migration', retiredAt: '1970-01-01T00:00:00.000Z',
+  });
+  forged.generation = 2;
+  forged.previousDigest = accepted1.digest;
+  forged.issuedAt = '2026-08-15T10:05:00.000Z';
+  await assert.rejects(
+    (await freshReplica('forged.json')).import(sign(forged), authority, trustedIssuers),
+    /introduction/,
+  );
+
+  // An introduction that rewrites an existing entry while appending is rejected.
+  const rewritten = structuredClone(introduced.state.profileLifecycle);
+  Object.assign(rewritten.profiles[0], {
+    state: 'retired', reason: 'sneaky',
+    retiredBy: 'owner@example.com', retiredAt: '2026-08-15T10:00:00.000Z',
+  });
+  await assert.rejects(
+    (await freshReplica('rewritten.json')).import(sign(rewritten), authority, trustedIssuers),
+    /introduction/,
+  );
+});
