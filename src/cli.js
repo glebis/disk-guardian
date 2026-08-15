@@ -30,6 +30,7 @@ import {
   formatStatus,
   formatDiagnosticReport,
   loadOrCreateConfig,
+  loadTrashAddon,
   monitoringPolicyFromRuntimeConfig,
   resolveGuardianPaths,
   runGuardianOnce,
@@ -535,9 +536,33 @@ async function main() {
   const controller = new AbortController();
   process.once('SIGINT', () => controller.abort());
   process.once('SIGTERM', () => controller.abort());
+  // Destructive-readiness spec §5.5/§9.4: cleanup activates only when the
+  // owner-only config records explicit enablement AND the native Trash addon
+  // loads. An addon failure must never take monitoring down; it degrades to
+  // cleanup_unavailable with a note in the operational log instead.
+  let trashItem = null;
+  if (config.cleanupEnabled === true) {
+    try {
+      trashItem = loadTrashAddon();
+    } catch (error) {
+      process.stderr.write(`Disk Guardian: cleanup stays unavailable: ${error instanceof Error ? error.message : String(error)}\n`);
+    }
+  }
   const execution = await initializeGuardianExecutionController({
     paths,
     homeDirectory,
+    cleanupEnabled: config.cleanupEnabled === true,
+    trashItem,
+    // Cleanup previews compile against the latest bounded diagnostic report,
+    // the same owner-only snapshot the IPC diagnostics read uses.
+    diagnosticStatusReader: async () => {
+      try {
+        return JSON.parse(await readFile(paths.diagnosticStatusPath, 'utf8'));
+      } catch (error) {
+        if (error?.code === 'ENOENT') return null;
+        throw error;
+      }
+    },
   });
   const statusServer = new GuardianStatusServer({
     ...paths,
