@@ -1,1 +1,286 @@
-{"version":"2.15","children":[]}
+{
+  "version": "2.15",
+  "children": [
+    {
+      "type": "frame",
+      "id": "SpE4Y",
+      "x": 0,
+      "y": 0,
+      "name": "Disk Guardian icon 1024",
+      "clip": true,
+      "width": 1024,
+      "height": 1024,
+      "fill": {
+        "type": "gradient",
+        "gradientType": "linear",
+        "enabled": true,
+        "rotation": 180,
+        "size": {
+          "height": 1
+        },
+        "colors": [
+          {
+            "color": "#203b47",
+            "position": 0
+          },
+          {
+            "color": "#172b34",
+            "position": 0.55
+          },
+          {
+            "color": "#122430",
+            "position": 1
+          }
+        ]
+      },
+      "cornerRadius": 229,
+      "layout": "none",
+      "children": [
+        {
+          "type": "path",
+          "id": "x82DRJ",
+          "x": 292,
+          "y": 268,
+          "name": "Core well",
+          "geometry": "M292 488c0-29.174 5.582-57.237 16.746-84.19 11.165-26.953 27.061-50.745 47.69-71.374 20.629-20.629 44.421-36.525 71.374-47.69 26.953-11.164 55.016-16.746 84.19-16.746 29.174 0 57.237 5.582 84.19 16.746 26.953 11.165 50.744 27.061 71.373 47.69 20.629 20.629 36.526 44.421 47.69 71.374 11.165 26.953 16.747 55.016 16.747 84.19l0 344c0 3.448-0.66 6.764-1.979 9.95-1.32 3.185-3.198 5.997-5.636 8.435-2.438 2.438-5.25 4.316-8.435 5.636-3.186 1.319-6.502 1.979-9.95 1.979l-387 0c-3.448 0-6.764-0.66-9.95-1.979-3.185-1.32-5.997-3.198-8.435-5.636-2.438-2.438-4.316-5.25-5.636-8.435-1.319-3.186-1.979-6.502-1.979-9.95l-1-344z",
+          "viewBox": [
+            292,
+            268,
+            440,
+            590
+          ],
+          "fill": {
+            "type": "gradient",
+            "gradientType": "linear",
+            "enabled": true,
+            "rotation": 180,
+            "size": {
+              "height": 1
+            },
+            "colors": [
+              {
+                "color": "#2b444e",
+                "position": 0
+              },
+              {
+                "color": "#243b44",
+                "position": 1
+              }
+            ]
+          },
+          "width": 440,
+          "height": 590,
+          "stroke": "#47606a",
+          "strokeWidth": 6
+        },
+        {
+          "type": "path",
+          "id": "eMLw7",
+          "x": 313,
+          "y": 268,
+          "name": "Available cap (amber)",
+          "geometry": "M313 394a220 220 0 0 1 398 0z",
+          "viewBox": [
+            313,
+            268,
+            398,
+            126
+          ],
+          "fill": {
+            "type": "gradient",
+            "gradientType": "linear",
+            "enabled": true,
+            "rotation": 180,
+            "size": {
+              "height": 1
+            },
+            "colors": [
+              {
+                "color": "#f6cd76",
+                "position": 0
+              },
+              {
+                "color": "#eab748",
+                "position": 1
+              }
+            ]
+          },
+          "width": 398,
+          "height": 126
+        },
+        {
+          "type": "frame",
+          "id": "C1Q3P2",
+          "x": 302,
+          "y": 421,
+          "name": "Critical boundary (dashed)",
+          "width": 419,
+          "height": 7,
+          "gap": 20,
+          "children": [
+            {
+              "type": "rectangle",
+              "id": "qnod6",
+              "name": "Dash 1",
+              "fill": "#ff89768c",
+              "width": 16,
+              "height": 6
+            },
+            {
+              "type": "rectangle",
+              "id": "hkvy0",
+              "name": "Dash 2",
+              "fill": "#ff89768c",
+              "width": 26,
+              "height": 7
+            },
+            {
+              "type": "rectangle",
+              "id": "SH38o",
+              "name": "Dash 3",
+              "fill": "#ff89768c",
+              "width": 26,
+              "height": 7
+            },
+            {
+              "type": "rectangle",
+              "id": "IsKsf",
+              "name": "Dash 4",
+              "fill": "#ff89768c",
+              "width": 26,
+              "height": 7
+            },
+            {
+              "type": "rectangle",
+              "id": "Yk8JD",
+              "name": "Dash 5",
+              "fill": "#ff89768c",
+              "width": 26,
+              "height": 7
+            },
+            {
+              "type": "rectangle",
+              "id": "mEfZK",
+              "name": "Dash 6",
+              "fill": "#ff89768c",
+              "width": 26,
+              "height": 7
+            },
+            {
+              "type": "rectangle",
+              "id": "LPEXy",
+              "name": "Dash 7",
+              "fill": "#ff89768c",
+              "width": 26,
+              "height": 7
+            },
+            {
+              "type": "rectangle",
+              "id": "SymAN",
+              "name": "Dash 8",
+              "fill": "#ff89768c",
+              "width": 26,
+              "height": 7
+            },
+            {
+              "type": "rectangle",
+              "id": "OZUkd",
+              "name": "Dash 9",
+              "fill": "#ff89768c",
+              "width": 26,
+              "height": 7
+            },
+            {
+              "type": "rectangle",
+              "id": "OOvcm",
+              "name": "Dash 10",
+              "fill": "#ff89768c",
+              "width": 16,
+              "height": 9
+            }
+          ]
+        },
+        {
+          "type": "rectangle",
+          "id": "D3h1rb",
+          "x": 292,
+          "y": 662,
+          "name": "Stratum cobalt",
+          "fill": "#3b6daa",
+          "width": 440,
+          "height": 62
+        },
+        {
+          "type": "rectangle",
+          "id": "s8UWZq",
+          "x": 292,
+          "y": 724,
+          "name": "Stratum teal",
+          "fill": "#31857a",
+          "width": 440,
+          "height": 52
+        },
+        {
+          "type": "rectangle",
+          "cornerRadius": [
+            0,
+            0,
+            26,
+            26
+          ],
+          "id": "TFAtn",
+          "x": 292,
+          "y": 776,
+          "name": "Stratum bronze",
+          "fill": "#9a7440",
+          "width": 440,
+          "height": 82
+        },
+        {
+          "type": "rectangle",
+          "id": "y3B5aH",
+          "x": 292,
+          "y": 662,
+          "name": "Hairline 1",
+          "fill": "#172b3461",
+          "width": 440,
+          "height": 3
+        },
+        {
+          "type": "rectangle",
+          "id": "e1jQJ",
+          "x": 292,
+          "y": 724,
+          "name": "Hairline 2",
+          "fill": "#172b3461",
+          "width": 440,
+          "height": 3
+        },
+        {
+          "type": "rectangle",
+          "id": "BRgg6",
+          "x": 292,
+          "y": 776,
+          "name": "Hairline 3",
+          "fill": "#172b3461",
+          "width": 440,
+          "height": 3
+        },
+        {
+          "type": "rectangle",
+          "cornerRadius": 226,
+          "id": "dQ4HK",
+          "x": 3,
+          "y": 3,
+          "name": "Inner highlight",
+          "width": 1018,
+          "height": 1018,
+          "stroke": "#ffffff12",
+          "strokeWidth": 6,
+          "strokeAlignment": "inner"
+        }
+      ]
+    }
+  ],
+  "fileToken": "d39ec486-6e3e-40b6-afba-faeb80db475c"
+}

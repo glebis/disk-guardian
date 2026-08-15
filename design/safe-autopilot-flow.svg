@@ -1,0 +1,368 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="2180" viewBox="0 0 1920 2180" role="img" aria-labelledby="title desc">
+  <title id="title">Disk Guardian Safe Autopilot interface flow</title>
+  <desc id="desc">A static visual prototype showing the Home disk status, Settings Automation controls, and Journal records for bounded automatic scans. It does not represent cleanup execution.</desc>
+  <defs>
+    <filter id="shadow" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="18" stdDeviation="24" flood-color="#102029" flood-opacity="0.13"/>
+    </filter>
+    <clipPath id="homeClip"><rect x="52" y="132" width="820" height="1016" rx="24"/></clipPath>
+    <clipPath id="settingsClip"><rect x="914" y="132" width="954" height="604" rx="24"/></clipPath>
+    <clipPath id="journalClip"><rect x="914" y="770" width="954" height="378" rx="24"/></clipPath>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif; }
+      .ui { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif; fill: #102029; }
+      .rounded { font-family: ui-rounded, "SF Pro Rounded", -apple-system, sans-serif; fill: #102029; }
+      .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; fill: #102029; font-variant-numeric: tabular-nums; }
+      .label { font-size: 13px; font-weight: 650; fill: #57696f; letter-spacing: .02em; }
+      .body { font-size: 14px; fill: #3f525b; }
+      .small { font-size: 12px; fill: #57696f; }
+      .nav { font-size: 13px; font-weight: 600; fill: #53666e; }
+      .title { font-size: 29px; font-weight: 700; letter-spacing: -.03em; }
+      .section { font-size: 18px; font-weight: 700; letter-spacing: -.015em; }
+      .value { font-size: 15px; font-weight: 700; }
+      .hairline { stroke: #cad7db; stroke-width: 1; }
+      .screen { fill: #f7fafb; stroke: #bdccd1; stroke-width: 1; }
+      text[fill="#eef5f6"] { fill: #eef5f6; }
+      text[fill="#a9bec5"] { fill: #a9bec5; }
+      text[fill="#57696f"] { fill: #57696f; }
+      text[fill="#2a7168"] { fill: #2a7168; }
+      text[fill="#ffffff"], text[fill="#fff"] { fill: #ffffff; }
+      text[fill="#cddde2"] { fill: #cddde2; }
+      text[fill="#f7fafb"] { fill: #f7fafb; }
+      text[fill="#b9ccd2"] { fill: #b9ccd2; }
+      text[fill="#ffad9f"] { fill: #ffad9f; }
+      text[fill="#7a5413"] { fill: #7a5413; }
+    </style>
+  </defs>
+
+  <rect width="1920" height="2180" fill="#dfe8ea"/>
+  <text x="52" y="57" class="rounded" font-size="31" font-weight="720" letter-spacing="-.025em">Disk Guardian: Safe Autopilot</text>
+  <text x="52" y="86" class="ui body">Visual prototype for automatic read-only scans with a narrow verified preset and a complete journal.</text>
+  <g transform="translate(1581 44)">
+    <rect width="287" height="48" rx="10" fill="#edf3f4" stroke="#cad7db"/>
+    <path d="M20 24h18M29 15v18" stroke="#2b8177" stroke-width="2" stroke-linecap="round"/>
+    <text x="51" y="21" class="ui" font-size="11.5" font-weight="700" fill="#2a7168">CONCEPT ONLY</text>
+    <text x="51" y="36" class="ui" font-size="11.5" fill="#57696f">No execution behavior changes</text>
+  </g>
+
+  <!-- Home -->
+  <g filter="url(#shadow)"><rect x="52" y="132" width="820" height="1016" rx="24" class="screen"/></g>
+  <g clip-path="url(#homeClip)">
+    <rect x="52" y="132" width="820" height="54" fill="#102029"/>
+    <circle cx="78" cy="159" r="5" fill="#f16b5c"/><circle cx="94" cy="159" r="5" fill="#e3ae45"/><circle cx="110" cy="159" r="5" fill="#5bbd75"/>
+    <path d="M429 148l10-5.5 10 5.5v12l-10 5.5-10-5.5zM429 154h20" fill="none" stroke="#8ccfd0" stroke-width="1.6"/>
+    <text x="457" y="164" class="ui" font-size="13" font-weight="700" fill="#eef5f6">Disk Guardian</text>
+    <circle cx="790" cy="159" r="4" fill="#69c985"/>
+    <text x="802" y="163" class="ui" font-size="11.5" fill="#a9bec5">Monitoring</text>
+
+    <rect x="52" y="186" width="176" height="962" fill="#edf3f4"/>
+    <rect x="66" y="214" width="148" height="38" rx="8" fill="#ffffff"/>
+    <text x="84" y="238" class="nav" fill="#102029">Home</text>
+    <text x="84" y="283" class="nav">Space sources</text>
+    <text x="84" y="328" class="nav">Journal</text>
+    <text x="84" y="373" class="nav">Settings</text>
+    <line x1="68" y1="1056" x2="212" y2="1056" class="hairline"/>
+    <rect x="70" y="1072" width="24" height="24" rx="7" fill="#2b8177"/>
+    <path d="M77 1084l4 4 7-8" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="104" y="1082" class="ui" font-size="11.5" font-weight="700">Verified preset</text>
+    <text x="104" y="1099" class="ui" font-size="10.5" fill="#57696f">Scan-only boundaries</text>
+
+    <text x="274" y="240" class="rounded title">Space is getting tight</text>
+    <text x="274" y="270" class="ui body">You have room for about two weeks at the current rate.</text>
+
+    <g transform="translate(274 310)">
+      <rect width="546" height="190" rx="16" fill="#172b34"/>
+      <text x="24" y="34" class="ui" font-size="12" font-weight="650" fill="#cddde2">HOME VOLUME</text>
+      <text x="24" y="86" class="rounded" font-size="40" font-weight="720" fill="#f7fafb">11.9 GB free</text>
+      <text x="24" y="112" class="ui" font-size="13" fill="#b9ccd2">of 494 GB total</text>
+      <rect x="24" y="139" width="498" height="10" rx="5" fill="#2d454f"/>
+      <rect x="24" y="139" width="462" height="10" rx="5" fill="#e65f48"/>
+      <line x1="475" y1="134" x2="475" y2="155" stroke="#f0c05c" stroke-width="2"/>
+      <text x="24" y="173" class="ui" font-size="11.5" fill="#ffad9f">Warning threshold reached</text>
+      <text x="522" y="173" class="mono" font-size="11" text-anchor="end" fill="#b9ccd2">2.4% available</text>
+    </g>
+
+    <g transform="translate(274 526)">
+      <rect width="546" height="160" rx="14" fill="#e8f0f2"/>
+      <rect x="20" y="20" width="42" height="42" rx="12" fill="#2b8177"/>
+      <path d="M31 41l7 7 13-16" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="80" y="37" class="ui" font-size="12" font-weight="700" fill="#2a7168">SAFE AUTOPILOT</text>
+      <text x="80" y="61" class="rounded section">On with verified safe preset</text>
+      <text x="20" y="94" class="ui body">Scans automatically. It never deletes files automatically.</text>
+      <line x1="20" y1="113" x2="526" y2="113" class="hairline"/>
+      <text x="20" y="139" class="ui small">Next scan</text>
+      <text x="506" y="139" class="mono" font-size="12" font-weight="700" text-anchor="end">Today, 19:00</text>
+    </g>
+
+    <text x="274" y="735" class="rounded section">Top space consumers</text>
+    <text x="820" y="735" class="ui small" text-anchor="end">Last scan today, 08:12</text>
+    <g transform="translate(274 758)">
+      <rect width="6" height="52" rx="3" fill="#3268bd"/>
+      <text x="20" y="21" class="ui value">Developer builds</text><text x="526" y="21" class="mono" font-size="13" font-weight="700" text-anchor="end">42.8 GB</text>
+      <text x="20" y="42" class="ui small">Projects and simulator data</text>
+      <line x1="0" y1="66" x2="546" y2="66" class="hairline"/>
+      <rect y="82" width="6" height="52" rx="3" fill="#2b8177"/>
+      <text x="20" y="103" class="ui value">Caches</text><text x="526" y="103" class="mono" font-size="13" font-weight="700" text-anchor="end">18.6 GB</text>
+      <text x="20" y="124" class="ui small">App and package caches</text>
+      <line x1="0" y1="148" x2="546" y2="148" class="hairline"/>
+      <rect y="164" width="6" height="52" rx="3" fill="#cb9130"/>
+      <text x="20" y="185" class="ui value">Downloads</text><text x="526" y="185" class="mono" font-size="13" font-weight="700" text-anchor="end">9.2 GB</text>
+      <text x="20" y="206" class="ui small">Observed only, never touched by the preset</text>
+    </g>
+    <rect x="274" y="1010" width="150" height="40" rx="9" fill="#102029"/>
+    <text x="349" y="1035" class="ui" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">Review findings</text>
+    <rect x="436" y="1010" width="174" height="40" rx="9" fill="#f7fafb" stroke="#cad7db"/>
+    <text x="523" y="1035" class="ui" font-size="13" font-weight="650" text-anchor="middle">Automation</text>
+  </g>
+
+  <!-- Settings / Automation -->
+  <g filter="url(#shadow)"><rect x="914" y="132" width="954" height="604" rx="24" class="screen"/></g>
+  <g clip-path="url(#settingsClip)">
+    <rect x="914" y="132" width="954" height="54" fill="#102029"/>
+    <circle cx="940" cy="159" r="5" fill="#f16b5c"/><circle cx="956" cy="159" r="5" fill="#e3ae45"/><circle cx="972" cy="159" r="5" fill="#5bbd75"/>
+    <text x="1391" y="164" class="ui" font-size="13" font-weight="700" fill="#eef5f6" text-anchor="middle">Settings</text>
+    <rect x="914" y="186" width="196" height="550" fill="#edf3f4"/>
+    <text x="944" y="231" class="nav">General</text>
+    <rect x="928" y="249" width="168" height="38" rx="8" fill="#ffffff"/>
+    <text x="944" y="273" class="nav" fill="#102029">Automation</text>
+    <text x="944" y="318" class="nav">Notifications</text>
+    <text x="944" y="363" class="nav">Trust and safety</text>
+
+    <text x="1152" y="231" class="ui label">SETTINGS / AUTOMATION</text>
+    <text x="1152" y="272" class="rounded title">Safe Autopilot</text>
+    <text x="1152" y="300" class="ui body">Automatic scanning with visible limits and a journal entry every time.</text>
+    <rect x="1715" y="227" width="52" height="30" rx="15" fill="#2b8177"/>
+    <circle cx="1752" cy="242" r="11" fill="#ffffff"/>
+
+    <g transform="translate(1152 337)">
+      <text y="18" class="ui value">Low-space threshold</text>
+      <text y="41" class="ui small">Run a scan when available space falls below this amount.</text>
+      <rect x="470" y="0" width="198" height="48" rx="9" fill="#ffffff" stroke="#cad7db"/>
+      <text x="488" y="29" class="mono" font-size="13" font-weight="700">20 GB free</text>
+      <path d="M638 20l7 7 7-7" fill="none" stroke="#57696f" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <line x1="0" y1="70" x2="668" y2="70" class="hairline"/>
+
+      <text y="104" class="ui value">Schedule</text>
+      <text y="127" class="ui small">A predictable check even if the threshold is not crossed.</text>
+      <rect x="470" y="86" width="198" height="48" rx="9" fill="#ffffff" stroke="#cad7db"/>
+      <text x="488" y="115" class="mono" font-size="13" font-weight="700">Daily at 19:00</text>
+      <path d="M638 106l7 7 7-7" fill="none" stroke="#57696f" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <line x1="0" y1="156" x2="668" y2="156" class="hairline"/>
+
+      <text y="190" class="ui value">Verified safe preset</text>
+      <text y="213" class="ui small">Fixed user scopes, read-only metadata, hard time and file limits.</text>
+      <rect x="470" y="172" width="198" height="58" rx="9" fill="#e8f0f2"/>
+      <rect x="486" y="188" width="25" height="25" rx="7" fill="#2b8177"/>
+      <path d="M493 200l4 4 8-10" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="522" y="197" class="ui" font-size="11.5" font-weight="700">SCAN ONLY</text>
+      <text x="522" y="216" class="ui" font-size="11" fill="#57696f">No deletion capability</text>
+      <rect x="0" y="255" width="146" height="40" rx="9" fill="#102029"/>
+      <text x="73" y="280" class="ui" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">Save automation</text>
+      <rect x="166" y="251" width="502" height="48" rx="9" fill="#e8f0f2"/>
+      <rect x="180" y="263" width="24" height="24" rx="7" fill="#2b8177"/>
+      <path d="M187 275l4 4 8-10" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="216" y="280" class="ui" font-size="12.5" font-weight="700" fill="#2a7168">Saved. Next scan: today at 19:00. Recorded in Journal.</text>
+    </g>
+  </g>
+
+  <!-- Journal -->
+  <g filter="url(#shadow)"><rect x="914" y="770" width="954" height="378" rx="24" class="screen"/></g>
+  <g clip-path="url(#journalClip)">
+    <rect x="914" y="770" width="954" height="54" fill="#102029"/>
+    <circle cx="940" cy="797" r="5" fill="#f16b5c"/><circle cx="956" cy="797" r="5" fill="#e3ae45"/><circle cx="972" cy="797" r="5" fill="#5bbd75"/>
+    <text x="1391" y="802" class="ui" font-size="13" font-weight="700" fill="#eef5f6" text-anchor="middle">Journal</text>
+    <text x="954" y="871" class="rounded title">Automatic runs</text>
+    <text x="954" y="898" class="ui body">Every attempt is recorded, including partial and failed scans.</text>
+    <rect x="1645" y="852" width="176" height="40" rx="9" fill="#f7fafb" stroke="#cad7db"/>
+    <text x="1733" y="877" class="ui" font-size="13" font-weight="650" text-anchor="middle">Export journal</text>
+
+    <g transform="translate(954 930)">
+      <line x1="0" y1="0" x2="866" y2="0" class="hairline"/>
+      <circle cx="8" cy="35" r="5" fill="#2b8177"/>
+      <text x="28" y="31" class="mono" font-size="11.5">Today 19:00</text>
+      <text x="164" y="31" class="ui value">Scheduled safe scan</text>
+      <text x="164" y="52" class="ui small">4 scopes checked, 18,420 items observed, no changes made</text>
+      <rect x="692" y="18" width="92" height="28" rx="7" fill="#e8f0f2"/>
+      <text x="738" y="36" class="ui" font-size="11.5" font-weight="700" fill="#2a7168" text-anchor="middle">Completed</text>
+      <text x="866" y="36" class="ui" font-size="12" font-weight="650" text-anchor="end">View details</text>
+      <line x1="0" y1="70" x2="866" y2="70" class="hairline"/>
+
+      <circle cx="8" cy="105" r="5" fill="#cb9130"/>
+      <text x="28" y="101" class="mono" font-size="11.5">Yesterday 19:00</text>
+      <text x="164" y="101" class="ui value">Scheduled safe scan</text>
+      <text x="164" y="122" class="ui small">3 of 4 scopes checked, time limit reached, no changes made</text>
+      <rect x="692" y="88" width="92" height="28" rx="7" fill="#fff3df"/>
+      <text x="738" y="106" class="ui" font-size="11.5" font-weight="700" fill="#7a5413" text-anchor="middle">Partial</text>
+      <text x="866" y="106" class="ui" font-size="12" font-weight="650" text-anchor="end">View details</text>
+      <line x1="0" y1="140" x2="866" y2="140" class="hairline"/>
+
+      <circle cx="8" cy="175" r="5" fill="#2b8177"/>
+      <text x="28" y="171" class="mono" font-size="11.5">12 Aug 19:00</text>
+      <text x="164" y="171" class="ui value">Low-space threshold scan</text>
+      <text x="164" y="192" class="ui small">4 scopes checked, 17,936 items observed, no changes made</text>
+      <rect x="692" y="158" width="92" height="28" rx="7" fill="#e8f0f2"/>
+      <text x="738" y="176" class="ui" font-size="11.5" font-weight="700" fill="#2a7168" text-anchor="middle">Completed</text>
+      <text x="866" y="176" class="ui" font-size="12" font-weight="650" text-anchor="end">View details</text>
+    </g>
+  </g>
+
+  <!-- Flow annotations -->
+  <path d="M874 578h22c8 0 14-6 14-14V488c0-8 6-14 14-14" fill="none" stroke="#2b8177" stroke-width="2" stroke-linecap="round"/>
+  <path d="M917 468l10 6-10 6" fill="none" stroke="#2b8177" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="843" y="519" width="68" height="26" rx="7" fill="#dfe8ea"/>
+  <text x="877" y="537" class="ui" font-size="10.5" font-weight="700" fill="#2a7168" text-anchor="middle">CONFIGURE</text>
+
+  <path d="M1391 740v20" fill="none" stroke="#2b8177" stroke-width="2" stroke-linecap="round"/>
+  <path d="M1385 754l6 10 6-10" fill="none" stroke="#2b8177" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="1410" y="742" width="118" height="22" rx="6" fill="#dfe8ea"/>
+  <text x="1469" y="757" class="ui" font-size="10.5" font-weight="700" fill="#2a7168" text-anchor="middle">RECORD EVERY RUN</text>
+
+  <!-- Cleanup scope and per-run selection concept -->
+  <line x1="52" y1="1212" x2="1868" y2="1212" stroke="#bdccd1"/>
+  <text x="52" y="1262" class="rounded" font-size="27" font-weight="720" letter-spacing="-.02em">Cleanup scope and review</text>
+  <text x="52" y="1290" class="ui body">Eligible locations define the boundary. A separate preview selects grouped findings for explicit approval.</text>
+
+  <!-- Eligible locations -->
+  <g filter="url(#shadow)"><rect x="52" y="1330" width="872" height="790" rx="24" class="screen"/></g>
+  <g>
+    <rect x="52" y="1330" width="872" height="54" rx="24" fill="#102029"/>
+    <rect x="52" y="1360" width="872" height="24" fill="#102029"/>
+    <circle cx="78" cy="1357" r="5" fill="#f16b5c"/><circle cx="94" cy="1357" r="5" fill="#e3ae45"/><circle cx="110" cy="1357" r="5" fill="#5bbd75"/>
+    <text x="488" y="1362" class="ui" font-size="13" font-weight="700" fill="#eef5f6" text-anchor="middle">Settings</text>
+
+    <rect x="52" y="1384" width="190" height="736" fill="#edf3f4"/>
+    <text x="82" y="1429" class="nav">General</text>
+    <rect x="66" y="1447" width="162" height="38" rx="8" fill="#ffffff"/>
+    <text x="82" y="1471" class="nav" fill="#102029">Automation</text>
+    <text x="98" y="1514" class="ui" font-size="11.5" font-weight="700" fill="#2a7168">Eligible locations</text>
+    <text x="82" y="1559" class="nav">Notifications</text>
+    <text x="82" y="1604" class="nav">Trust and safety</text>
+
+    <text x="282" y="1430" class="ui label">AUTOMATION / ELIGIBLE LOCATIONS</text>
+    <text x="282" y="1471" class="rounded title">Choose cleanup boundaries</text>
+    <text x="282" y="1499" class="ui body">Locations saved here may appear in a review. Saving never deletes anything.</text>
+
+    <text x="282" y="1545" class="ui value">Verified preset</text>
+    <rect x="282" y="1564" width="592" height="92" rx="12" fill="#e8f0f2"/>
+    <rect x="300" y="1582" width="30" height="30" rx="8" fill="#2b8177"/>
+    <path d="M308 1597l5 5 10-13" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="344" y="1593" class="ui" font-size="13" font-weight="700">Verified safe preset</text>
+    <text x="344" y="1615" class="ui small">Build artefacts and recreatable app caches inside your user account</text>
+    <text x="344" y="1637" class="ui" font-size="11.5" fill="#2a7168">System, Documents, Downloads, cloud folders, and simulator data excluded</text>
+    <rect x="789" y="1586" width="64" height="30" rx="15" fill="#2b8177"/>
+    <circle cx="837" cy="1601" r="11" fill="#ffffff"/>
+
+    <text x="282" y="1697" class="ui value">Additional eligible folder</text>
+    <text x="282" y="1720" class="ui small">One user-owned folder. Symlinks and protected locations are rejected.</text>
+    <rect x="282" y="1740" width="306" height="48" rx="9" fill="#ffffff" stroke="#cad7db"/>
+    <text x="300" y="1770" class="mono" font-size="11.5">~/Library/Caches/DesignTools</text>
+    <rect x="600" y="1740" width="130" height="48" rx="9" fill="#f7fafb" stroke="#cad7db"/>
+    <text x="665" y="1770" class="ui" font-size="12.5" font-weight="650" text-anchor="middle">Choose folder...</text>
+    <rect x="742" y="1740" width="132" height="48" rx="9" fill="#f7fafb" stroke="#cad7db"/>
+    <text x="808" y="1770" class="ui" font-size="12.5" font-weight="650" fill="#7a5413" text-anchor="middle">Remove</text>
+
+    <line x1="282" y1="1825" x2="874" y2="1825" class="hairline"/>
+    <text x="282" y="1861" class="ui value">Approval boundary</text>
+    <text x="282" y="1884" class="ui small">Every cleanup requires a fresh preview and explicit approval.</text>
+    <rect x="742" y="1841" width="132" height="34" rx="8" fill="#e8f0f2"/>
+    <rect x="753" y="1848" width="20" height="20" rx="6" fill="#2b8177"/>
+    <path d="M759 1858l3 3 6-8" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="784" y="1863" class="ui" font-size="11.5" font-weight="700" fill="#2a7168">Always required</text>
+
+    <rect x="282" y="1930" width="178" height="42" rx="9" fill="#102029"/>
+    <text x="371" y="1956" class="ui" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">Save eligible locations</text>
+    <rect x="475" y="1927" width="399" height="48" rx="9" fill="#e8f0f2"/>
+    <rect x="490" y="1939" width="24" height="24" rx="7" fill="#2b8177"/>
+    <path d="M497 1951l4 4 8-10" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="526" y="1956" class="ui" font-size="12" font-weight="700" fill="#2a7168">Saved. Future previews use these boundaries.</text>
+
+    <rect x="282" y="2010" width="592" height="72" rx="12" fill="#fff3df"/>
+    <text x="300" y="2037" class="ui" font-size="12.5" font-weight="700" fill="#7a5413">Automatic scans stay read-only</text>
+    <text x="300" y="2060" class="ui small">Eligible folders do not grant permission to delete. Approval is a separate action.</text>
+  </g>
+
+  <!-- Detailed cleanup review -->
+  <g filter="url(#shadow)"><rect x="960" y="1330" width="908" height="790" rx="24" class="screen"/></g>
+  <g>
+    <rect x="960" y="1330" width="908" height="54" rx="24" fill="#102029"/>
+    <rect x="960" y="1360" width="908" height="24" fill="#102029"/>
+    <circle cx="986" cy="1357" r="5" fill="#f16b5c"/><circle cx="1002" cy="1357" r="5" fill="#e3ae45"/><circle cx="1018" cy="1357" r="5" fill="#5bbd75"/>
+    <text x="1414" y="1362" class="ui" font-size="13" font-weight="700" fill="#eef5f6" text-anchor="middle">Cleanup review</text>
+
+    <text x="1002" y="1430" class="ui label">FRESH PREVIEW</text>
+    <text x="1002" y="1471" class="rounded title">Review files before deletion</text>
+    <text x="1002" y="1499" class="ui body">Choose grouped findings. Nothing is deleted until this exact selection is approved.</text>
+
+    <rect x="1002" y="1530" width="824" height="58" rx="11" fill="#e8f0f2"/>
+    <rect x="1020" y="1547" width="25" height="25" rx="7" fill="#2b8177"/>
+    <path d="M1027 1559l4 4 8-10" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="1057" y="1554" class="ui" font-size="12.5" font-weight="700">Verified preview</text>
+    <text x="1057" y="1574" class="ui small">Expires in 15 minutes. Changed or missing files are skipped.</text>
+    <text x="1806" y="1564" class="ui" font-size="11.5" font-weight="650" text-anchor="end">Technical details</text>
+
+    <text x="1002" y="1627" class="ui value">Selection preset</text>
+    <rect x="1002" y="1644" width="126" height="38" rx="8" fill="#102029"/>
+    <text x="1065" y="1668" class="ui" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">Verified safe</text>
+    <rect x="1138" y="1644" width="106" height="38" rx="8" fill="#f7fafb" stroke="#cad7db"/>
+    <text x="1191" y="1668" class="ui" font-size="12" font-weight="650" text-anchor="middle">Caches only</text>
+    <rect x="1254" y="1644" width="92" height="38" rx="8" fill="#f7fafb" stroke="#cad7db"/>
+    <text x="1300" y="1668" class="ui" font-size="12" font-weight="650" text-anchor="middle">Custom</text>
+    <text x="1002" y="1705" class="ui small">Verified safe selects build artefacts and recreatable app caches. Simulator data stays excluded.</text>
+
+    <g transform="translate(1002 1730)">
+      <rect width="540" height="116" rx="10" fill="#ffffff" stroke="#cad7db"/>
+      <rect x="16" y="14" width="24" height="24" rx="6" fill="#2b8177"/>
+      <path d="M23 26l4 4 8-10" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="54" y="24" class="ui value">Build artefacts</text>
+      <text x="516" y="24" class="mono" font-size="13" font-weight="700" text-anchor="end">21.4 GB</text>
+      <text x="54" y="44" class="ui" font-size="10.5" fill="#57696f">From ~/Library/Developer/Xcode/DerivedData</text>
+      <text x="516" y="44" class="ui" font-size="10.5" font-weight="650" text-anchor="end">Hide 38 folders</text>
+      <rect x="50" y="56" width="470" height="48" rx="7" fill="#edf3f4"/>
+      <rect x="62" y="64" width="18" height="18" rx="5" fill="#2b8177"/>
+      <path d="M67 73l3 3 6-8" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="90" y="77" class="mono" font-size="9.5">DerivedData/Build</text>
+      <text x="502" y="77" class="mono" font-size="9.5" text-anchor="end">16.2 GB</text>
+      <rect x="62" y="84" width="18" height="18" rx="5" fill="#2b8177"/>
+      <path d="M67 93l3 3 6-8" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="90" y="97" class="mono" font-size="9.5">DerivedData/ModuleCache.noindex</text>
+      <text x="502" y="97" class="mono" font-size="9.5" text-anchor="end">3.8 GB</text>
+      <text x="516" y="113" class="ui" font-size="9.5" text-anchor="end" fill="#57696f">2 shown, 36 more in the expanded list</text>
+
+      <rect y="126" width="540" height="58" rx="10" fill="#ffffff" stroke="#cad7db"/>
+      <rect x="16" y="143" width="24" height="24" rx="6" fill="#2b8177"/>
+      <path d="M23 155l4 4 8-10" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="54" y="151" class="ui value">App caches</text>
+      <text x="54" y="171" class="ui" font-size="10.5" fill="#57696f">From ~/Library/Caches</text>
+      <text x="516" y="151" class="mono" font-size="13" font-weight="700" text-anchor="end">8.7 GB</text>
+      <text x="516" y="171" class="ui" font-size="10.5" font-weight="650" text-anchor="end">Show 12 folders</text>
+
+      <rect y="194" width="540" height="58" rx="10" fill="#ffffff" stroke="#cad7db"/>
+      <rect x="16" y="211" width="24" height="24" rx="6" fill="#f7fafb" stroke="#94a7ad"/>
+      <text x="54" y="219" class="ui value">Unused simulator data</text>
+      <text x="54" y="239" class="ui" font-size="10.5" fill="#57696f">From ~/Library/Developer/CoreSimulator</text>
+      <text x="516" y="219" class="mono" font-size="13" font-weight="700" text-anchor="end">12.1 GB</text>
+      <text x="516" y="239" class="ui" font-size="10.5" font-weight="650" text-anchor="end" fill="#57696f">Show folders</text>
+    </g>
+
+    <g transform="translate(1570 1730)">
+      <rect width="256" height="246" rx="14" fill="#172b34"/>
+      <text x="20" y="31" class="ui" font-size="12" font-weight="700" fill="#cddde2">SELECTION SUMMARY</text>
+      <text x="20" y="81" class="rounded" font-size="32" font-weight="720" fill="#f7fafb">30.1 GB</text>
+      <text x="20" y="105" class="ui" font-size="12" fill="#b9ccd2">estimated reclaimable space</text>
+      <line x1="20" y1="128" x2="236" y2="128" stroke="#47606a"/>
+      <text x="20" y="155" class="ui" font-size="11.5" fill="#b9ccd2">Selected groups</text>
+      <text x="236" y="155" class="mono" font-size="12" font-weight="700" fill="#f7fafb" text-anchor="end">2 of 3</text>
+      <text x="20" y="181" class="ui" font-size="11.5" fill="#b9ccd2">Approval</text>
+      <text x="236" y="181" class="ui" font-size="11.5" font-weight="700" fill="#f7fafb" text-anchor="end">Required</text>
+      <text x="20" y="207" class="ui" font-size="11.5" fill="#b9ccd2">Automatic deletion</text>
+      <text x="236" y="207" class="ui" font-size="11.5" font-weight="700" fill="#ffad9f" text-anchor="end">Off</text>
+    </g>
+
+    <line x1="1002" y1="1996" x2="1826" y2="1996" class="hairline"/>
+    <text x="1002" y="2025" class="ui small">Expand every group to inspect exact paths before sending this selection for approval.</text>
+    <rect x="1002" y="2045" width="116" height="42" rx="9" fill="#f7fafb" stroke="#cad7db"/>
+    <text x="1060" y="2071" class="ui" font-size="13" font-weight="650" text-anchor="middle">Cancel</text>
+    <rect x="1598" y="2045" width="228" height="42" rx="9" fill="#102029"/>
+    <text x="1712" y="2071" class="ui" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">Review in Personal Contracts</text>
+  </g>
+</svg>

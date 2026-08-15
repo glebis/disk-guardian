@@ -73,6 +73,7 @@ function Settings({
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<GuardianClientError | null>(null);
+  const [section, setSection] = useState<"monitoring" | "automation">("monitoring");
 
   useEffect(() => {
     if (!snapshot.data) return;
@@ -123,16 +124,20 @@ function Settings({
     }
   };
 
+  if (section === "automation") {
+    return (
+      <>
+        <SettingsHeading />
+        <SettingsSections section={section} onSection={setSection} />
+        <AutomationPrototype />
+      </>
+    );
+  }
+
   return (
     <>
-      <section className="page-heading">
-        <div>
-          <h1>Settings</h1>
-          <p className="page-context">
-            Quiet until it matters. Guardian preferences, stored on this Mac only.
-          </p>
-        </div>
-      </section>
+      <SettingsHeading />
+      <SettingsSections section={section} onSection={setSection} />
 
       {snapshot.error && (
         <DegradedBanner error={snapshot.error} what="Monitoring policy" onRetry={snapshot.reload} />
@@ -257,6 +262,97 @@ function Settings({
         </p>
       </aside>
     </>
+  );
+}
+
+function SettingsHeading() {
+  return (
+    <section className="page-heading">
+      <div>
+        <h1>Settings</h1>
+        <p className="page-context">Quiet until it matters. Guardian preferences, stored on this Mac only.</p>
+      </div>
+    </section>
+  );
+}
+
+function SettingsSections({
+  section,
+  onSection,
+}: {
+  section: "monitoring" | "automation";
+  onSection: (section: "monitoring" | "automation") => void;
+}) {
+  return (
+    <div className="settings-sections" role="tablist" aria-label="Settings sections">
+      <button type="button" role="tab" aria-selected={section === "monitoring"} onClick={() => onSection("monitoring")}>
+        Monitoring
+      </button>
+      <button type="button" role="tab" aria-selected={section === "automation"} onClick={() => onSection("automation")}>
+        Automation
+      </button>
+    </div>
+  );
+}
+
+function AutomationPrototype() {
+  const [schedule, setSchedule] = useState("Daily at 19:00");
+  const [folder, setFolder] = useState<string | null>("~/Library/Caches/DesignTools");
+  const [message, setMessage] = useState("");
+
+  return (
+    <section className="automation-prototype" aria-labelledby="automation-title">
+      <div className="automation-lead">
+        <div>
+          <span className="eyebrow">Interface prototype</span>
+          <h2 id="automation-title">Safe Autopilot</h2>
+          <p>Automatic bounded scans and a narrow preset, with every run recorded in the Journal.</p>
+        </div>
+        <span className="status-pill">Draft only</span>
+      </div>
+
+      <div className="automation-card">
+        <label className="automation-row" htmlFor="automation-schedule">
+          <span><strong>Schedule</strong><small>When a future Guardian integration would run the bounded scan.</small></span>
+          <select id="automation-schedule" value={schedule} onChange={(event) => { setSchedule(event.target.value); setMessage(""); }}>
+            <option>Daily at 19:00</option>
+            <option>Weekly on Monday at 19:00</option>
+            <option>Only when disk space is low</option>
+          </select>
+        </label>
+        <div className="automation-row">
+          <span><strong>Verified safe preset</strong><small>User caches and developer build artefacts only. Downloads and Trash excluded.</small></span>
+          <output className="healthy">Selected</output>
+        </div>
+        <div className="automation-row">
+          <span><strong>Approval boundary</strong><small>Automatic scanning never becomes automatic cleanup.</small></span>
+          <output>Always required</output>
+        </div>
+      </div>
+
+      <div className="eligible-folders">
+        <div>
+          <h3>Additional eligible folder</h3>
+          <p>This draft illustrates the control surface. It does not grant access or change compiled scan roots.</p>
+        </div>
+        {folder ? (
+          <div className="eligible-folder-row">
+            <code>{folder}</code>
+            <button type="button" className="button secondary" aria-label="Remove eligible folder" onClick={() => { setFolder(null); setMessage(""); }}>Remove</button>
+          </div>
+        ) : (
+          <p className="empty-folder">No additional folder in this draft.</p>
+        )}
+      </div>
+
+      <div className="automation-footer">
+        <p><strong>Not connected to Guardian.</strong> Schedule and folder choices stay in this window until a separately reviewed configuration protocol exists.</p>
+        <button type="button" className="button primary" onClick={() => setMessage(`Automation prototype saved for this session. Next scheduled scan: ${schedule}. Guardian configuration is unchanged.`)}>
+          Save automation prototype
+        </button>
+      </div>
+      <p className="form-message" role="status" aria-live="polite">{message}</p>
+    </section>
   );
 }
 

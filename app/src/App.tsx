@@ -6,8 +6,9 @@ import Journal from "./views/Journal";
 import Overview from "./views/Overview";
 import Settings from "./views/Settings";
 import Sources from "./views/Sources";
+import CleanupReview from "./views/CleanupReview";
 
-type View = "overview" | "sources" | "runs" | "settings";
+type View = "overview" | "sources" | "cleanup-review" | "runs" | "settings";
 
 const NAV: Array<{ id: View; label: string; glyph: string }> = [
   { id: "overview", label: "Overview", glyph: "◒" },
@@ -95,8 +96,8 @@ function Workspace() {
               <button
                 key={item.id}
                 type="button"
-                className={view === item.id ? "nav-item active" : "nav-item"}
-                aria-current={view === item.id ? "page" : undefined}
+                className={view === item.id || (view === "cleanup-review" && item.id === "sources") ? "nav-item active" : "nav-item"}
+                aria-current={view === item.id || (view === "cleanup-review" && item.id === "sources") ? "page" : undefined}
                 onClick={() => setView(item.id)}
               >
                 <span aria-hidden="true">{item.glyph}</span>
@@ -123,7 +124,8 @@ function Workspace() {
               onOpenSources={() => setView("sources")}
             />
           )}
-          {view === "sources" && <Sources />}
+          {view === "sources" && <Sources onOpenCleanupReview={() => setView("cleanup-review")} />}
+          {view === "cleanup-review" && <CleanupReview onBack={() => setView("sources")} />}
           {view === "runs" && <Journal now={now} />}
           {view === "settings" && (
             <Settings notifications={notifications} onNotifications={setNotifications} />

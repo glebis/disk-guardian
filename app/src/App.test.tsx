@@ -38,6 +38,19 @@ async function goTo(label: string) {
   fireEvent.click(screen.getByRole("button", { name: label }));
 }
 
+async function openCleanupReview() {
+  await goTo("Space sources");
+  fireEvent.click(await screen.findByRole("button", { name: "Review cleanup candidates" }));
+  expect(await screen.findByRole("heading", { name: "Review files before cleanup" })).toBeTruthy();
+}
+
+function clearCleanupSelection() {
+  fireEvent.click(screen.getByRole("button", { name: "Custom" }));
+  for (const checkbox of screen.getAllByRole<HTMLInputElement>("checkbox")) {
+    if (checkbox.checked) fireEvent.click(checkbox);
+  }
+}
+
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   vi.setSystemTime(FIXED_NOW);
@@ -51,6 +64,15 @@ afterEach(() => {
 });
 
 describe("navigation and read-only guarantees", () => {
+  it("renders exactly three unshadowed web-only window controls", () => {
+    const { container } = renderApp();
+    const controls = [...container.querySelectorAll<HTMLElement>(".traffic i")];
+    expect(controls).toHaveLength(3);
+    for (const control of controls) {
+      expect(["", "none"]).toContain(getComputedStyle(control).boxShadow);
+    }
+  });
+
   it("navigates between the four views", async () => {
     renderApp();
     expect(await screen.findByRole("heading", { name: "Space is critically low" })).toBeTruthy();
@@ -89,6 +111,9 @@ describe("navigation and read-only guarantees", () => {
     expect(await screen.findByText("Nothing here deletes anything")).toBeTruthy();
 
     // The furthest a selection can go inside this app is a proposal.
+    fireEvent.click(screen.getByRole("button", { name: "Review cleanup candidates" }));
+    await screen.findByRole("heading", { name: "Review files before cleanup" });
+    clearCleanupSelection();
     fireEvent.click(await selectionCheckbox("Library/Caches/@granolaelectron-updater"));
     fireEvent.click(screen.getByRole("button", { name: "Prepare cleanup preview" }));
     const panel = await screen.findByRole("region", { name: "Cleanup preview" });
@@ -317,6 +342,22 @@ describe("scan journal", () => {
 });
 
 describe("settings", () => {
+  it("separates the session-only Automation prototype from Guardian monitoring policy", async () => {
+    renderApp();
+    await goTo("Settings");
+    fireEvent.click(await screen.findByRole("tab", { name: "Automation" }));
+
+    expect(screen.getByRole("heading", { name: "Safe Autopilot" })).toBeTruthy();
+    expect(screen.getByText("Always required")).toBeTruthy();
+    expect(screen.getByText("~/Library/Caches/DesignTools")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Remove eligible folder" }));
+    expect(screen.queryByText("~/Library/Caches/DesignTools")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Save automation prototype" }));
+    expect(screen.getByText(/saved for this session/i)).toBeTruthy();
+    expect(screen.getByText(/Guardian configuration is unchanged/i)).toBeTruthy();
+  });
+
   it("saves thresholds with the snapshot revision and keeps exact bytes", async () => {
     renderApp();
     await goTo("Settings");
@@ -417,14 +458,28 @@ async function selectionCheckbox(relativePath: string) {
 }
 
 describe("cleanup selection and preview", () => {
-  it("sums the selection and offers no checkbox outside the cleanup roots", async () => {
+  it("keeps Sources diagnostic-only and opens a separate preset-based review screen", async () => {
     renderApp();
     await goTo("Space sources");
+    expect(await screen.findByRole("button", { name: "Review cleanup candidates" })).toBeTruthy();
+    expect(screen.queryByRole("checkbox")).toBeNull();
 
-    expect(await screen.findByText("Cleanup can\u2019t reach this scope")).toBeTruthy();
+    await openCleanupReview();
+    expect(screen.getByRole("button", { name: "Verified safe" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Caches only" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Custom" })).toBeTruthy();
+    expect(screen.getByText("Always required")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Back to space sources/ })).toBeTruthy();
+  });
+
+  it("sums the selection and offers no checkbox outside the cleanup roots", async () => {
+    renderApp();
+    await openCleanupReview();
+
     // One per cluster root in an allowed scope: two cache chains, DerivedData,
     // Downloads. Trash and the nested rows carry none.
     expect(screen.getAllByRole("checkbox")).toHaveLength(4);
+    clearCleanupSelection();
 
     fireEvent.click(await selectionCheckbox("Developer/Xcode/DerivedData"));
     expect(screen.getByText(/1 item · 411\.8 MB selected/)).toBeTruthy();
@@ -438,7 +493,8 @@ describe("cleanup selection and preview", () => {
 
   it("shows the exact entries, the preview identity and the not-approval statement", async () => {
     renderApp();
-    await goTo("Space sources");
+    await openCleanupReview();
+    clearCleanupSelection();
     fireEvent.click(await selectionCheckbox("Developer/Xcode/DerivedData"));
     fireEvent.click(await selectionCheckbox("Library/Caches/@granolaelectron-updater"));
     fireEvent.click(screen.getByRole("button", { name: "Prepare cleanup preview" }));
@@ -477,7 +533,8 @@ describe("cleanup selection and preview", () => {
   it("states truthfully when cleanup is not enabled on this Mac", async () => {
     const disabled = new MockGuardianClient({ cleanupEnabled: false });
     renderApp(disabled);
-    await goTo("Space sources");
+    await openCleanupReview();
+    clearCleanupSelection();
     fireEvent.click(await selectionCheckbox("Library/Caches/@granolaelectron-updater"));
     fireEvent.click(screen.getByRole("button", { name: "Prepare cleanup preview" }));
 

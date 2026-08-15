@@ -1,21 +1,10 @@
-import { useCallback, useState } from "react";
-import CleanupPreviewPanel from "../components/CleanupPreviewPanel";
 import DegradedBanner from "../components/DegradedBanner";
-import HandoffDialog from "../components/HandoffDialog";
 import { SCOPE_LABELS, SCOPE_TONES } from "../components/StorageStrata";
-import { useGuardianClient, useGuardianResource } from "../guardian";
-import { candidateKey, isSelectableScope } from "../guardian/cleanup";
+import { useGuardianResource } from "../guardian";
 import { groupCandidates, truncateMiddle } from "../guardian/grouping";
-import { selectedItems, stopReasonSentence, unreadableEntries } from "../strings";
-import { asGuardianError } from "../guardian/hooks";
+import { stopReasonSentence, unreadableEntries } from "../strings";
 import { formatBytes, formatTimestamp, parseBytes } from "../guardian/format";
-import type {
-  CleanupPreviewManifest,
-  CleanupPreviewSummary,
-  DiagnosticCandidate,
-  DiagnosticsSnapshot,
-  GuardianClientError,
-} from "../guardian/types";
+import type { DiagnosticsSnapshot } from "../guardian/types";
 
 interface Growth {
   comparedTo?: string;
@@ -28,72 +17,8 @@ function readGrowth(snapshot: DiagnosticsSnapshot): Growth | null {
   return growth as Growth;
 }
 
-interface CleanupSelection {
-  keys: string[];
-  toggle: (candidate: DiagnosticCandidate) => void;
-  preparing: boolean;
-  summary: CleanupPreviewSummary | null;
-  manifest: CleanupPreviewManifest | null;
-  error: GuardianClientError | null;
-  prepare: (candidates: DiagnosticCandidate[]) => void;
-}
-
-/**
- * Selection is local and inert: it produces nothing but a request for the
- * Guardian service to compile a preview. Changing the selection discards the
- * compiled preview, because a preview is bound to exactly one selection.
- */
-function useCleanupSelection(): CleanupSelection {
-  const client = useGuardianClient();
-  const [keys, setKeys] = useState<string[]>([]);
-  const [preparing, setPreparing] = useState(false);
-  const [summary, setSummary] = useState<CleanupPreviewSummary | null>(null);
-  const [manifest, setManifest] = useState<CleanupPreviewManifest | null>(null);
-  const [error, setError] = useState<GuardianClientError | null>(null);
-
-  const toggle = useCallback((candidate: DiagnosticCandidate) => {
-    const key = candidateKey(candidate);
-    setSummary(null);
-    setManifest(null);
-    setError(null);
-    setKeys((previous) =>
-      previous.includes(key) ? previous.filter((item) => item !== key) : [...previous, key],
-    );
-  }, []);
-
-  const prepare = useCallback(
-    (candidates: DiagnosticCandidate[]) => {
-      if (preparing || candidates.length === 0) return;
-      setPreparing(true);
-      setError(null);
-      const entries = candidates.map((candidate) => ({
-        scope: candidate.scope,
-        relativePath: candidate.relativePath,
-      }));
-      void client
-        .createCleanupPreview(entries)
-        .then(async (compiled) => {
-          const stored = await client.getCleanupPreview(compiled.previewRef);
-          setSummary(compiled);
-          setManifest(stored);
-        })
-        .catch((cause: unknown) => {
-          setSummary(null);
-          setManifest(null);
-          setError(asGuardianError(cause));
-        })
-        .finally(() => setPreparing(false));
-    },
-    [client, preparing],
-  );
-
-  return { keys, toggle, preparing, summary, manifest, error, prepare };
-}
-
-function Sources() {
+function Sources({ onOpenCleanupReview }: { onOpenCleanupReview: () => void }) {
   const diagnostics = useGuardianResource("diagnostics", (client) => client.getDiagnostics());
-  const selection = useCleanupSelection();
-  const [showHandoff, setShowHandoff] = useState(false);
 
   if (diagnostics.error) {
     return (
@@ -125,11 +50,6 @@ function Sources() {
   const { report } = diagnostics.data;
   const growth = readGrowth(diagnostics.data);
   const groups = groupCandidates(report.topCandidates);
-  const selected = report.topCandidates.filter((candidate) =>
-    selection.keys.includes(candidateKey(candidate)),
-  );
-  let selectedBytes = 0n;
-  for (const candidate of selected) selectedBytes += parseBytes(candidate.bytes);
   const unreadable = report.scopes.filter((scope) => !scope.readable);
   const stopReason = stopReasonSentence(report.limitsHit);
 
@@ -143,7 +63,12 @@ function Sources() {
             {formatTimestamp(report.observedAt)}.
           </p>
         </div>
-        <span className="result-chip">Read only</span>
+        <div className="heading-actions">
+          <span className="result-chip">Read only</span>
+          <button className="button primary" type="button" onClick={onOpenCleanupReview}>
+            Review cleanup candidates
+          </button>
+        </div>
       </section>
       <p className="page-intro">
         Relative locations only. Disk Guardian did not read file contents, follow symlinks, or cross its fixed
@@ -200,25 +125,8 @@ function Sources() {
           })()}
           <ul className="candidate-list">
             {group.rows.map((row) => {
-              const selectable = row.selectable && isSelectableScope(group.scope);
               return (
                 <li className="candidate-row" key={row.key}>
-                  <div className="candidate-select">
-                    {selectable ? (
-                      <label className="select-box">
-                        <input
-                          type="checkbox"
-                          checked={selection.keys.includes(row.key)}
-                          onChange={() => selection.toggle(row.candidate)}
-                        />
-                        <span className="visually-hidden">
-                          Include ~/{row.candidate.relativePath} in a cleanup preview
-                        </span>
-                      </label>
-                    ) : row.selectable ? (
-                      <span className="select-unavailable">Cleanup can’t reach this scope</span>
-                    ) : null}
-                  </div>
                   <div className="candidate-name">
                     <strong>{row.title}</strong>
                     <code>~/{row.candidate.relativePath}</code>
@@ -238,54 +146,6 @@ function Sources() {
           </ul>
         </section>
       ))}
-
-      <div className="selection-region" role="status" aria-live="polite">
-        {selected.length > 0 && (
-          <div className="selection-bar">
-            <p>
-              <strong>{selectedItems(selected.length, formatBytes(selectedBytes))}</strong>
-              <span>
-                Selecting entries changes nothing on disk. The Guardian service compiles the preview.
-              </span>
-            </p>
-            <button
-              className="button primary"
-              type="button"
-              disabled={selection.preparing}
-              onClick={() => selection.prepare(selected)}
-            >
-              {selection.preparing ? "Preparing…" : "Prepare cleanup preview"}
-            </button>
-          </div>
-        )}
-      </div>
-
-      {selection.error?.code === "cleanup_disabled" ? (
-        <section className="notice cleanup-disabled" role="status">
-          <strong>Cleanup is not enabled on this Mac.</strong>
-          <p>
-            The Guardian service refused to compile a preview. Cleanup runs only when the build
-            carries the native Trash component and a durable, owner-only setting records that a
-            human enabled it. Neither is settable from Disk Guardian, so there is nothing here to
-            switch on. Diagnostics, thresholds and the run journal are unaffected.
-          </p>
-        </section>
-      ) : (
-        selection.error && (
-          <DegradedBanner error={selection.error} what="The cleanup preview" />
-        )
-      )}
-
-      {selection.manifest && (
-        <CleanupPreviewPanel
-          manifest={selection.manifest}
-          onRequestApproval={() => setShowHandoff(true)}
-        />
-      )}
-
-      {showHandoff && selection.summary && (
-        <HandoffDialog cleanup={selection.summary} onClose={() => setShowHandoff(false)} />
-      )}
 
       <h2 className="section-title">Scope coverage</h2>
       <table className="scope-table">
@@ -329,10 +189,9 @@ function Sources() {
       <aside className="safety-callout">
         <strong>Nothing here deletes anything</strong>
         <p>
-          Diagnostic evidence is not cleanup approval. Selecting entries produces a preview that
-          identifies them exactly; the preview has to be approved as a separate human decision in
-          Personal Contracts, and only the Guardian service ever moves a file. No control on this
-          page removes anything.
+          Diagnostic evidence is not cleanup approval. The separate review screen can compile a
+          bounded preview, but Personal Contracts still owns the human decision. No control on this
+          page selects or removes anything.
         </p>
       </aside>
     </>
