@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  core:
+    name: Core (Node test suite)
+    # macOS is required: the native Trash addon builds via node-gyp on
+    # install and is Darwin-only, and parts of the suite exercise macOS
+    # filesystem behavior.
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies (builds the native Trash addon)
+        run: npm ci
+
+      - name: Test suite
+        run: npm test
+
+      - name: Personal Contracts receipt interop contract
+        run: npm run test:interop
+
+  app:
+    name: Desktop app (typecheck + vitest)
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Vitest
+        run: npm test
