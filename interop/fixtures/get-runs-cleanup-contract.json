@@ -1,0 +1,228 @@
+{
+  "schemaVersion": 1,
+  "sequence": 33,
+  "runs": [
+    {
+      "authorizationId": "authorization-f3cb23cd-215b-4a49-be7f-7252b7ac35fc",
+      "profileId": "guardian.scan.safe",
+      "profileVersion": 1,
+      "expiresAt": "2026-08-08T12:03:25.537Z",
+      "status": "succeeded",
+      "progress": 100,
+      "claimedAt": "2026-08-08T11:38:56.470Z",
+      "startedAt": "2026-08-08T11:38:56.484Z",
+      "finishedAt": "2026-08-08T11:38:56.679Z",
+      "result": {
+        "reportRef": "sha256:221f141cd4daa9981ee36a23bf580f5b18f93189ce1d7b0babcf4107f4586699",
+        "observedBytes": "36",
+        "files": 1,
+        "partial": true
+      }
+    },
+    {
+      "authorizationId": "authorization-d70be695-dcb2-4343-a9ba-dbbb7aa51635",
+      "profileId": "guardian.scan.safe",
+      "profileVersion": 1,
+      "expiresAt": "2026-08-08T12:35:12.805Z",
+      "status": "succeeded",
+      "progress": 100,
+      "claimedAt": "2026-08-08T11:56:28.955Z",
+      "startedAt": "2026-08-08T11:56:28.965Z",
+      "finishedAt": "2026-08-08T11:56:30.307Z",
+      "result": {
+        "reportRef": "sha256:f21a8777ef6b946d2a25d2b74e997d4cad24ae406239c8e01cd322d922143a99",
+        "observedBytes": "667595593",
+        "files": 5000,
+        "partial": true
+      }
+    },
+    {
+      "authorizationId": "authorization-94e5154c-626f-48c3-8d12-e37908a7085c",
+      "profileId": "guardian.cleanup.trash",
+      "profileVersion": 1,
+      "expiresAt": "2026-08-15T21:04:04.546Z",
+      "status": "succeeded",
+      "progress": 100,
+      "claimedAt": "2026-08-15T20:55:57.520Z",
+      "startedAt": "2026-08-15T20:55:57.534Z",
+      "finishedAt": "2026-08-15T20:55:57.662Z",
+      "result": {
+        "kind": "cleanup",
+        "previewRef": "preview-f8f75e062f30ef80",
+        "previewDigest": "sha256:f8f75e062f30ef80e743fefcac2343f519ae54da659d1cf643f82f0a2e4b4217",
+        "profileId": "guardian.cleanup.trash",
+        "profileVersion": 1,
+        "expiresAt": "2026-08-15T21:04:04.546Z",
+        "counts": {
+          "trashed": 1,
+          "skippedChanged": 0,
+          "skippedUnreadable": 0,
+          "skippedBound": 0,
+          "failed": 0
+        },
+        "bytesMoved": "1092160781",
+        "bytesMovedExact": "0",
+        "bytesMovedEstimated": "1092160781",
+        "stopReason": "completed",
+        "folderBytesAreEstimates": true
+      }
+    },
+    {
+      "authorizationId": "authorization-926a039e-2022-4331-919b-d40a946b71fb",
+      "profileId": "guardian.cleanup.trash",
+      "profileVersion": 1,
+      "expiresAt": "2026-08-15T21:57:17.138Z",
+      "status": "succeeded",
+      "progress": 100,
+      "claimedAt": "2026-08-15T21:48:34.788Z",
+      "startedAt": "2026-08-15T21:48:34.844Z",
+      "finishedAt": "2026-08-15T21:48:34.998Z",
+      "result": {
+        "kind": "cleanup",
+        "previewRef": "preview-d331587d481e47f3",
+        "previewDigest": "sha256:d331587d481e47f3d80e94d46d242efcfb2401e26e2d925f77ac84da6ada6a67",
+        "profileId": "guardian.cleanup.trash",
+        "profileVersion": 1,
+        "expiresAt": "2026-08-15T21:57:17.138Z",
+        "counts": {
+          "trashed": 5,
+          "skippedChanged": 0,
+          "skippedUnreadable": 0,
+          "skippedBound": 0,
+          "failed": 0
+        },
+        "bytesMoved": "3377772159",
+        "bytesMovedExact": "0",
+        "bytesMovedEstimated": "3377772159",
+        "stopReason": "completed",
+        "folderBytesAreEstimates": true
+      }
+    }
+  ],
+  "events": [
+    {
+      "id": "run-event-000024",
+      "type": "cleanup.entry.trashed",
+      "authorizationId": "authorization-926a039e-2022-4331-919b-d40a946b71fb",
+      "occurredAt": "2026-08-15T21:48:34.941Z",
+      "index": 1,
+      "scopeId": "user.caches",
+      "relativePath": "com.moonshot.kimichat.ShipIt",
+      "bytes": "836822610",
+      "trashedPath": "com.moonshot.kimichat.ShipIt"
+    },
+    {
+      "id": "run-event-000025",
+      "type": "authorization.progress",
+      "authorizationId": "authorization-926a039e-2022-4331-919b-d40a946b71fb",
+      "occurredAt": "2026-08-15T21:48:34.950Z",
+      "progress": 40
+    },
+    {
+      "id": "run-event-000026",
+      "type": "cleanup.entry.trashed",
+      "authorizationId": "authorization-926a039e-2022-4331-919b-d40a946b71fb",
+      "occurredAt": "2026-08-15T21:48:34.962Z",
+      "index": 2,
+      "scopeId": "user.caches",
+      "relativePath": "com.spotify.client",
+      "bytes": "470834039",
+      "trashedPath": "com.spotify.client"
+    },
+    {
+      "id": "run-event-000027",
+      "type": "authorization.progress",
+      "authorizationId": "authorization-926a039e-2022-4331-919b-d40a946b71fb",
+      "occurredAt": "2026-08-15T21:48:34.966Z",
+      "progress": 60
+    },
+    {
+      "id": "run-event-000028",
+      "type": "cleanup.entry.trashed",
+      "authorizationId": "authorization-926a039e-2022-4331-919b-d40a946b71fb",
+      "occurredAt": "2026-08-15T21:48:34.974Z",
+      "index": 3,
+      "scopeId": "user.caches",
+      "relativePath": "kimi-desktop-updater",
+      "bytes": "780332732",
+      "trashedPath": "kimi-desktop-updater"
+    },
+    {
+      "id": "run-event-000029",
+      "type": "authorization.progress",
+      "authorizationId": "authorization-926a039e-2022-4331-919b-d40a946b71fb",
+      "occurredAt": "2026-08-15T21:48:34.977Z",
+      "progress": 80
+    },
+    {
+      "id": "run-event-000030",
+      "type": "cleanup.entry.trashed",
+      "authorizationId": "authorization-926a039e-2022-4331-919b-d40a946b71fb",
+      "occurredAt": "2026-08-15T21:48:34.985Z",
+      "index": 4,
+      "scopeId": "user.caches",
+      "relativePath": "pen-updater",
+      "bytes": "697686863",
+      "trashedPath": "pen-updater"
+    },
+    {
+      "id": "run-event-000031",
+      "type": "authorization.progress",
+      "authorizationId": "authorization-926a039e-2022-4331-919b-d40a946b71fb",
+      "occurredAt": "2026-08-15T21:48:34.989Z",
+      "progress": 100
+    },
+    {
+      "id": "run-event-000032",
+      "type": "cleanup.stopped",
+      "authorizationId": "authorization-926a039e-2022-4331-919b-d40a946b71fb",
+      "occurredAt": "2026-08-15T21:48:34.993Z",
+      "result": {
+        "kind": "cleanup",
+        "previewRef": "preview-d331587d481e47f3",
+        "previewDigest": "sha256:d331587d481e47f3d80e94d46d242efcfb2401e26e2d925f77ac84da6ada6a67",
+        "profileId": "guardian.cleanup.trash",
+        "profileVersion": 1,
+        "expiresAt": "2026-08-15T21:57:17.138Z",
+        "counts": {
+          "trashed": 5,
+          "skippedChanged": 0,
+          "skippedUnreadable": 0,
+          "skippedBound": 0,
+          "failed": 0
+        },
+        "bytesMoved": "3377772159",
+        "bytesMovedExact": "0",
+        "bytesMovedEstimated": "3377772159",
+        "stopReason": "completed",
+        "folderBytesAreEstimates": true
+      }
+    },
+    {
+      "id": "run-event-000033",
+      "type": "authorization.succeeded",
+      "authorizationId": "authorization-926a039e-2022-4331-919b-d40a946b71fb",
+      "occurredAt": "2026-08-15T21:48:34.998Z",
+      "result": {
+        "kind": "cleanup",
+        "previewRef": "preview-d331587d481e47f3",
+        "previewDigest": "sha256:d331587d481e47f3d80e94d46d242efcfb2401e26e2d925f77ac84da6ada6a67",
+        "profileId": "guardian.cleanup.trash",
+        "profileVersion": 1,
+        "expiresAt": "2026-08-15T21:57:17.138Z",
+        "counts": {
+          "trashed": 5,
+          "skippedChanged": 0,
+          "skippedUnreadable": 0,
+          "skippedBound": 0,
+          "failed": 0
+        },
+        "bytesMoved": "3377772159",
+        "bytesMovedExact": "0",
+        "bytesMovedEstimated": "3377772159",
+        "stopReason": "completed",
+        "folderBytesAreEstimates": true
+      }
+    }
+  ]
+}

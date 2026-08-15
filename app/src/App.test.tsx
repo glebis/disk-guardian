@@ -690,7 +690,7 @@ describe("copy accuracy", () => {
 
   it("says 'Request a scan' until a run has completed", async () => {
     const noRuns = derivedClient({
-      getRuns: async () => ({ schemaVersion: 1, sequence: 1, runs: {}, events: [] }),
+      getRuns: async () => ({ schemaVersion: 1, sequence: 1, runs: [], events: [] }),
     });
     renderApp(noRuns);
     expect(await screen.findByRole("button", { name: "Request a scan" })).toBeTruthy();

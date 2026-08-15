@@ -129,7 +129,8 @@ export interface RunRecord {
 export interface RunsSnapshot {
   schemaVersion: 1;
   sequence: number;
-  runs: Record<string, RunRecord>;
+  /** The service serves runs as an array; keyed maps only ever came from mocks. */
+  runs: RunRecord[];
   events: unknown[];
 }
 

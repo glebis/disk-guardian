@@ -82,12 +82,13 @@ export class MockGuardianClient implements GuardianClient {
         claimedAt: iso(-3_610_000, this.baseline),
         startedAt: iso(-3_600_000, this.baseline),
         finishedAt: iso(-3_598_650, this.baseline),
+        // Canonical scan-result shape served by the Guardian service
+        // (pinned by interop/fixtures/get-runs-cleanup-contract.json).
         result: {
+          reportRef: "sha256:221f141cd4daa9981ee36a23bf580f5b18f93189ce1d7b0babcf4107f4586699",
+          observedBytes: "1067000000",
           files: 5000,
-          bytes: "1067000000",
-          stopReason: "max_files",
           partial: true,
-          changesMade: 0,
         },
       },
       "authorization-f3cb23cd": {
@@ -100,7 +101,12 @@ export class MockGuardianClient implements GuardianClient {
         claimedAt: iso(-4_680_000, this.baseline),
         startedAt: iso(-4_670_000, this.baseline),
         finishedAt: iso(-4_669_400, this.baseline),
-        result: { files: 1, bytes: "36", stopReason: "completed", partial: false, changesMade: 0 },
+        result: {
+          reportRef: "sha256:221f141cd4daa9981ee36a23bf580f5b18f93189ce1d7b0babcf4107f4586699",
+          observedBytes: "36",
+          files: 1,
+          partial: false,
+        },
       },
       "authorization-91af02be": {
         authorizationId: "authorization-91af02be",
@@ -294,7 +300,7 @@ export class MockGuardianClient implements GuardianClient {
     return {
       schemaVersion: 1,
       sequence: this.sequence,
-      runs: structuredCloneRuns(this.runs),
+      runs: Object.values(structuredCloneRuns(this.runs)),
       events: [],
     };
   }
@@ -465,11 +471,10 @@ export class MockGuardianClient implements GuardianClient {
           status: "succeeded",
           finishedAt: new Date(this.now()).toISOString(),
           result: {
+            reportRef: "sha256:221f141cd4daa9981ee36a23bf580f5b18f93189ce1d7b0babcf4107f4586699",
+            observedBytes: "701300000",
             files: 5000,
-            bytes: "701300000",
-            stopReason: "max_files",
             partial: true,
-            changesMade: 0,
           },
         });
         return;

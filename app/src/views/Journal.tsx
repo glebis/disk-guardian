@@ -77,7 +77,7 @@ function resultSummary(result: Record<string, unknown> | undefined): string | nu
   if (!result) return null;
   const parts: string[] = [];
   if (typeof result.files === "number") parts.push(`${result.files.toLocaleString()} files`);
-  if (typeof result.bytes === "string") parts.push(`${formatBytes(result.bytes)} observed`);
+  if (typeof result.observedBytes === "string") parts.push(`${formatBytes(result.observedBytes)} observed`);
   if (typeof result.stopReason === "string") parts.push(`stopped at ${result.stopReason}`);
   if (result.partial === true) parts.push("partial coverage");
   parts.push("no changes made");

@@ -20,7 +20,7 @@
   },
   "scripts": {
     "test": "node --test",
-    "test:interop": "node --test interop/personal-contracts-receipt.test.js",
+    "test:interop": "node --test 'interop/*.test.js'",
     "verify:live": "node e2e/verify-live.js",
     "verify:live:observe": "node e2e/verify-live.js --observe",
     "once": "node src/cli.js once",
