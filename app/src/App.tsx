@@ -10,6 +10,9 @@ import CleanupReview from "./views/CleanupReview";
 
 type View = "overview" | "sources" | "cleanup-review" | "runs" | "settings";
 
+/** localStorage key for the Cenno notifications preference. */
+const NOTIFICATIONS_KEY = "disk-guardian:cenno-notifications";
+
 const NAV: Array<{ id: View; label: string; glyph: string }> = [
   { id: "overview", label: "Overview", glyph: "◒" },
   { id: "sources", label: "Space sources", glyph: "≋" },
@@ -65,7 +68,22 @@ function App({ client }: { client?: GuardianClient }) {
 function Workspace() {
   const [view, setView] = useState<View>("overview");
   const [showHandoff, setShowHandoff] = useState(false);
-  const [notifications, setNotifications] = useState(true);
+  // Persisted on this Mac (localStorage), matching the toggle's "Stored on
+  // this Mac only" copy. Anything unreadable falls back to enabled.
+  const [notifications, setNotifications] = useState(() => {
+    try {
+      return window.localStorage.getItem(NOTIFICATIONS_KEY) !== "off";
+    } catch {
+      return true;
+    }
+  });
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(NOTIFICATIONS_KEY, notifications ? "on" : "off");
+    } catch {
+      // Storage unavailable (private window); the toggle still works for the session.
+    }
+  }, [notifications]);
   // One reference instant per render keeps freshness and expiry judgements
   // consistent within a pass.
   const now = Date.now();

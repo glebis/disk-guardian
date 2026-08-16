@@ -205,6 +205,12 @@ export default function CleanupReview({ onBack }: { onBack: () => void }) {
         <section className="notice cleanup-disabled" role="status">
           <strong>Cleanup is not enabled on this Mac.</strong>
           <p>The Guardian service refused to compile a preview. There is nothing here to switch on; nothing can be enabled from this screen.</p>
+          <p>
+            Cleanup is enabled in the Guardian service's own configuration on this Mac —{" "}
+            <code>cleanupEnabled</code> in its <code>config.json</code> — not from any app. The
+            operator runbook (<code>docs/capability-profile-ceremony.md</code>) describes the full
+            ceremony.
+          </p>
         </section>
       ) : error ? (
         <DegradedBanner

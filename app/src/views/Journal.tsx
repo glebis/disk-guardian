@@ -143,7 +143,12 @@ function Journal({ now }: { now: number }) {
             <li key={run.authorizationId} className={`journal-row ${status.tone}`}>
               <div className="journal-head">
                 <span className={`run-state ${status.tone}`}>{status.label}</span>
-                {cleanup && <span className="run-kind">Cleanup · moved to Trash</span>}
+                {cleanup && (
+                  <span className="run-kind">
+                    {/* "Moved to Trash" asserts an outcome; only a finished run has one. */}
+                    {terminal ? "Cleanup · moved to Trash" : "Cleanup"}
+                  </span>
+                )}
                 <code>{run.authorizationId}</code>
               </div>
               <div className="journal-body">

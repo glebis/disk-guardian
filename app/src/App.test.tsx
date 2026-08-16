@@ -368,6 +368,29 @@ describe("settings", () => {
     expect(screen.getByText(/Guardian configuration is unchanged/i)).toBeTruthy();
   });
 
+  it("keeps the notifications choice across launches, as its copy promises", async () => {
+    window.localStorage.removeItem("disk-guardian:cenno-notifications");
+    renderApp();
+    await goTo("Settings");
+    const toggle = (await screen.findByRole("checkbox", {
+      name: "Cenno notifications",
+    })) as HTMLInputElement;
+    expect(toggle.checked).toBe(true);
+
+    fireEvent.click(toggle);
+    expect(toggle.checked).toBe(false);
+    cleanup();
+
+    // A fresh mount reads the stored choice instead of resetting to on.
+    renderApp();
+    await goTo("Settings");
+    const retoggled = (await screen.findByRole("checkbox", {
+      name: "Cenno notifications",
+    })) as HTMLInputElement;
+    expect(retoggled.checked).toBe(false);
+    window.localStorage.removeItem("disk-guardian:cenno-notifications");
+  });
+
   it("saves thresholds with the snapshot revision and keeps exact bytes", async () => {
     renderApp();
     await goTo("Settings");
@@ -550,6 +573,9 @@ describe("cleanup selection and preview", () => {
 
     expect(await screen.findByText("Cleanup is not enabled on this Mac.")).toBeTruthy();
     expect(screen.getByText(/nothing here to switch on/)).toBeTruthy();
+    // The state is not a dead end: it names the real enablement path.
+    expect(screen.getByText(/cleanupEnabled/)).toBeTruthy();
+    expect(screen.getByText(/operator runbook/)).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Cleanup preview" })).toBeNull();
     disabled.dispose();
   });
@@ -607,6 +633,35 @@ describe("cleanup runs in the journal", () => {
     expect(within(row).getByText("Not attempted — a bound was reached")).toBeTruthy();
     expect(within(row).getByText(/space is not reclaimed until the Trash is emptied/)).toBeTruthy();
     expect(within(row).queryByRole("button")).toBeNull();
+  });
+
+  it("reserves the 'moved to Trash' outcome chip for finished cleanup runs", async () => {
+    const runningCleanup = derivedClient({
+      getRuns: async () => ({
+        schemaVersion: 1,
+        sequence: 1,
+        runs: [
+          {
+            authorizationId: "authorization-cleanup-running",
+            profileId: "guardian.cleanup.trash",
+            profileVersion: 1,
+            expiresAt: new Date(FIXED_NOW + 900_000).toISOString(),
+            status: "running" as const,
+            progress: 40,
+            startedAt: new Date(FIXED_NOW - 5_000).toISOString(),
+          },
+        ],
+        events: [],
+      }),
+    });
+    renderApp(runningCleanup);
+    await goTo("Run journal");
+
+    const chip = await screen.findByText("Cleanup");
+    const row = chip.closest("li") as HTMLElement;
+    // A run still in flight has moved nothing; the chip must not claim it has.
+    expect(within(row).queryByText(/moved to Trash/)).toBeNull();
+    expect(within(row).getByText("Running")).toBeTruthy();
   });
 });
 
