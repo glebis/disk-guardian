@@ -425,19 +425,23 @@ export class MockGuardianClient implements GuardianClient {
     let estimated = 0n;
     for (const entry of compiled) estimated += BigInt(entry.bytes);
     const digest = digestOf(JSON.stringify(compiled));
+    // Same shape the Guardian service serves (execution-controller.js).
     const manifest: CleanupPreviewManifest = {
+      schemaVersion: 1,
       previewRef: `preview-${digest.slice(0, 12)}`,
       previewDigest: digest,
-      createdAt: new Date(this.now()).toISOString(),
+      compiledAt: new Date(this.now()).toISOString(),
+      generatedFrom: new Date(this.now()).toISOString(),
+      totals: { entryCount: compiled.length, estimatedBytes: estimated.toString() },
       entries: compiled,
-      estimatedBytes: estimated.toString(),
     };
     this.previews.set(manifest.previewRef, manifest);
     return {
+      schemaVersion: 1,
       previewRef: manifest.previewRef,
       previewDigest: manifest.previewDigest,
-      estimatedBytes: manifest.estimatedBytes,
-      entryCount: manifest.entries.length,
+      compiledAt: manifest.compiledAt,
+      totals: { ...manifest.totals },
     };
   }
 

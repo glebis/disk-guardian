@@ -128,11 +128,11 @@ function HandoffDialog({
             </div>
             <div>
               <dt>Maximum entries</dt>
-              <dd>{cleanup.entryCount.toLocaleString()}</dd>
+              <dd>{cleanup.totals.entryCount.toLocaleString()}</dd>
             </div>
             <div>
               <dt>Maximum bytes</dt>
-              <dd>{formatBytes(proposedMaxBytes(cleanup.estimatedBytes))}</dd>
+              <dd>{formatBytes(proposedMaxBytes(cleanup.totals.estimatedBytes))}</dd>
             </div>
             <div>
               <dt>Time limit</dt>

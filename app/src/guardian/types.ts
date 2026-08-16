@@ -81,10 +81,11 @@ export interface CleanupSelectionEntry {
 
 /** Identity and totals of a compiled preview, returned at compilation time. */
 export interface CleanupPreviewSummary {
+  schemaVersion: 1;
   previewRef: string;
   previewDigest: string;
-  estimatedBytes: string;
-  entryCount: number;
+  compiledAt: string;
+  totals: { entryCount: number; estimatedBytes: string };
 }
 
 export interface CleanupPreviewEntry {
@@ -96,12 +97,11 @@ export interface CleanupPreviewEntry {
   ownerUid?: number;
 }
 
-export interface CleanupPreviewManifest {
-  previewRef: string;
-  previewDigest: string;
-  createdAt: string;
+/** The stored preview manifest. Field names match the service wire shape. */
+export interface CleanupPreviewManifest extends CleanupPreviewSummary {
+  /** observedAt of the diagnostic report this preview compiled against. */
+  generatedFrom: string;
   entries: CleanupPreviewEntry[];
-  estimatedBytes: string;
 }
 
 export type RunStatus =

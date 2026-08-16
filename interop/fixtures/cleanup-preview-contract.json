@@ -1,0 +1,55 @@
+{
+  "getCleanupPreview": {
+    "schemaVersion": 1,
+    "previewRef": "preview-ea7a4fb92c03b977",
+    "previewDigest": "sha256:ea7a4fb92c03b9772d72472decefd75cdbea6acb3fb9f3ab6b2c52e2db564b31",
+    "compiledAt": "2026-08-16T16:33:31.401Z",
+    "generatedFrom": "2026-08-16T15:41:11.334Z",
+    "totals": {
+      "entryCount": 4,
+      "estimatedBytes": "2598400647"
+    },
+    "entries": [
+      {
+        "scopeId": "user.caches",
+        "relativePath": "Google",
+        "kind": "folder",
+        "bytes": "608722033",
+        "mtimeNs": "1786830560593913519",
+        "fileId": "450950688",
+        "deviceId": "16777232",
+        "ownerUid": 501
+      },
+      {
+        "scopeId": "user.caches",
+        "relativePath": "com.anysphere.sand.ShipIt",
+        "kind": "folder",
+        "bytes": "372526365",
+        "mtimeNs": "1786827707468675075",
+        "fileId": "450887004",
+        "deviceId": "16777232",
+        "ownerUid": 501
+      },
+      {
+        "scopeId": "user.caches",
+        "relativePath": "com.moonshot.kimichat.ShipIt",
+        "kind": "folder",
+        "bytes": "836819517",
+        "mtimeNs": "1786877909355602895",
+        "fileId": "451002569",
+        "deviceId": "16777232",
+        "ownerUid": 501
+      },
+      {
+        "scopeId": "user.caches",
+        "relativePath": "kimi-desktop-updater",
+        "kind": "folder",
+        "bytes": "780332732",
+        "mtimeNs": "1786834714407501941",
+        "fileId": "451002505",
+        "deviceId": "16777232",
+        "ownerUid": 501
+      }
+    ]
+  }
+}

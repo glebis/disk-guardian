@@ -24,7 +24,7 @@ function CleanupPreviewPanel({
         <div>
           <h3 id="cleanup-preview-title">Cleanup preview</h3>
           <p className="preview-context">
-            Compiled by the Guardian service {formatTimestamp(manifest.createdAt)}. It is immutable —
+            Compiled by the Guardian service {formatTimestamp(manifest.compiledAt)}. It is immutable —
             changing the selection compiles a new preview with a new identity.
           </p>
         </div>
@@ -74,7 +74,7 @@ function CleanupPreviewPanel({
             <th scope="row" colSpan={3}>
 {previewEntryTotal(manifest.entries.length)}
             </th>
-            <td>{formatBytes(manifest.estimatedBytes)}</td>
+            <td>{formatBytes(manifest.totals.estimatedBytes)}</td>
           </tr>
         </tfoot>
       </table>
