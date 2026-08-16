@@ -326,6 +326,47 @@ describe("scan journal", () => {
     expect(screen.queryByText("Running")).toBeNull();
   });
 
+  it("keeps watching a delivered cleanup authorization so a service-started run appears", async () => {
+    let getRunsCalls = 0;
+    const watching = derivedClient({
+      getRuns: async () => {
+        getRunsCalls += 1;
+        return {
+          schemaVersion: 1 as const,
+          sequence: 1,
+          runs: [
+            {
+              authorizationId: "authorization-cleanup-imported",
+              profileId: "guardian.cleanup.trash",
+              profileVersion: 1,
+              expiresAt: new Date(FIXED_NOW + 900_000).toISOString(),
+              status: "imported" as const,
+              progress: 0,
+            },
+          ],
+          events: [],
+        };
+      },
+    });
+    renderApp(watching);
+    await goTo("Run journal");
+    await screen.findByText("authorization-cleanup-imported");
+    const before = getRunsCalls;
+
+    // Nothing is executing, so the fast 1.5 s cadence stays off…
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5000);
+    });
+    expect(getRunsCalls).toBe(before);
+
+    // …but the journal still re-checks on the slow cadence, because the
+    // service can claim and start this authorization at any moment.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(16_000);
+    });
+    expect(getRunsCalls).toBeGreaterThan(before);
+  });
+
   it("shows Cancel scan only while a run is running", async () => {
     renderApp();
     await goTo("Run journal");

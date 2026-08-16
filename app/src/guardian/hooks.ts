@@ -6,6 +6,8 @@ import { useGuardianClient } from "./context";
 import { GuardianClientError, type GuardianClient, type RunRecord, type RunsSnapshot } from "./types";
 
 export const RUN_POLL_INTERVAL_MS = 1500;
+/** Slower cadence while a delivered authorization waits for the service to start it. */
+export const PENDING_RUN_POLL_INTERVAL_MS = 15_000;
 
 export const TERMINAL_RUN_STATUSES = ["succeeded", "failed", "cancelled", "expired"] as const;
 
@@ -143,18 +145,38 @@ export function useRunsJournal(now: () => number = Date.now): RunsJournal {
     void refresh();
   }, [refresh]);
 
-  const hasRunning = useMemo(
-    () => Object.values(snapshot?.runs ?? {}).some((run) => run.status === "running"),
+  const hasActive = useMemo(
+    () =>
+      Object.values(snapshot?.runs ?? {}).some(
+        (run) => run.status === "running" || run.status === "claimed",
+      ),
+    [snapshot],
+  );
+
+  // A cleanup run is started by the Guardian service, not by this app: keep
+  // watching a delivered authorization on a slow cadence so its start appears
+  // without a manual Refresh. Once it lapses unstarted, nothing is left to
+  // watch for.
+  const hasStartable = useMemo(
+    () => Object.values(snapshot?.runs ?? {}).some((run) => isStartable(run, Date.now())),
     [snapshot],
   );
 
   useEffect(() => {
-    if (!hasRunning) return;
+    if (!hasActive) return;
     const timer = setInterval(() => {
       void refresh();
     }, RUN_POLL_INTERVAL_MS);
     return () => clearInterval(timer);
-  }, [hasRunning, refresh]);
+  }, [hasActive, refresh]);
+
+  useEffect(() => {
+    if (hasActive || !hasStartable) return;
+    const timer = setInterval(() => {
+      void refresh();
+    }, PENDING_RUN_POLL_INTERVAL_MS);
+    return () => clearInterval(timer);
+  }, [hasActive, hasStartable, refresh]);
 
   const runAction = useCallback(
     (authorizationId: string, action: (client: GuardianClient) => Promise<unknown>) => {
@@ -205,7 +227,7 @@ export function useRunsJournal(now: () => number = Date.now): RunsJournal {
     error,
     actionError,
     loading,
-    polling: hasRunning,
+    polling: hasActive || hasStartable,
     reload: () => void refresh(),
     startScan,
     cancelRun,
