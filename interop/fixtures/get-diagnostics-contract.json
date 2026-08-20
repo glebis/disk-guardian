@@ -1,0 +1,491 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-08-20T11:51:37.894Z",
+  "report": {
+    "schemaVersion": 1,
+    "observedAt": "2026-08-20T11:51:37.894Z",
+    "scopes": [
+      {
+        "id": "user.caches",
+        "files": 8332,
+        "folders": 1539,
+        "bytes": "2052974469",
+        "readable": true
+      },
+      {
+        "id": "user.downloads",
+        "files": 2633,
+        "folders": 375,
+        "bytes": "1724453666",
+        "readable": true
+      },
+      {
+        "id": "user.developer-builds",
+        "files": 0,
+        "folders": 0,
+        "bytes": "0",
+        "readable": false
+      },
+      {
+        "id": "user.trash",
+        "files": 0,
+        "folders": 0,
+        "bytes": "0",
+        "readable": false
+      }
+    ],
+    "totals": {
+      "files": 10965,
+      "folders": 1914,
+      "bytes": "3777428135"
+    },
+    "topCandidates": [
+      {
+        "scope": "user.caches",
+        "kind": "folder",
+        "relativePath": "pen-updater",
+        "bytes": "697686863"
+      },
+      {
+        "scope": "user.downloads",
+        "kind": "folder",
+        "relativePath": "gdd-reels",
+        "bytes": "672418192"
+      },
+      {
+        "scope": "user.caches",
+        "kind": "folder",
+        "relativePath": "ms-playwright",
+        "bytes": "536541074"
+      },
+      {
+        "scope": "user.caches",
+        "kind": "folder",
+        "relativePath": "pen-updater/pending",
+        "bytes": "348843516"
+      },
+      {
+        "scope": "user.caches",
+        "kind": "file",
+        "relativePath": "pen-updater/pending/Pen-1.2.5-mac-arm64.zip",
+        "bytes": "348843347"
+      },
+      {
+        "scope": "user.caches",
+        "kind": "file",
+        "relativePath": "pen-updater/update.zip",
+        "bytes": "348843347"
+      },
+      {
+        "scope": "user.caches",
+        "kind": "folder",
+        "relativePath": "ms-playwright/chromium-1223/chrome-mac-arm64",
+        "bytes": "334319694"
+      },
+      {
+        "scope": "user.caches",
+        "kind": "folder",
+        "relativePath": "ms-playwright/chromium-1223",
+        "bytes": "334319694"
+      },
+      {
+        "scope": "user.caches",
+        "kind": "folder",
+        "relativePath": "ms-playwright/chromium-1223/chrome-mac-arm64/Google Chrome for Testing.app/Contents",
+        "bytes": "334307461"
+      },
+      {
+        "scope": "user.caches",
+        "kind": "folder",
+        "relativePath": "ms-playwright/chromium-1223/chrome-mac-arm64/Google Chrome for Testing.app",
+        "bytes": "334307461"
+      },
+      {
+        "scope": "user.caches",
+        "kind": "folder",
+        "relativePath": "ms-playwright/chromium-1223/chrome-mac-arm64/Google Chrome for Testing.app/Contents/Frameworks/Google Chrome for Testing Framework.framework/Versions/148.0.7778.96",
+        "bytes": "332123232"
+      },
+      {
+        "scope": "user.caches",
+        "kind": "folder",
+        "relativePath": "ms-playwright/chromium-1223/chrome-mac-arm64/Google Chrome for Testing.app/Contents/Frameworks/Google Chrome for Testing Framework.framework/Versions",
+        "bytes": "332123232"
+      },
+      {
+        "scope": "user.caches",
+        "kind": "folder",
+        "relativePath": "ms-playwright/chromium-1223/chrome-mac-arm64/Google Chrome for Testing.app/Contents/Frameworks/Google Chrome for Testing Framework.framework",
+        "bytes": "332123232"
+      },
+      {
+        "scope": "user.caches",
+        "kind": "folder",
+        "relativePath": "ms-playwright/chromium-1223/chrome-mac-arm64/Google Chrome for Testing.app/Contents/Frameworks",
+        "bytes": "332123232"
+      },
+      {
+        "scope": "user.caches",
+        "kind": "folder",
+        "relativePath": "SiriTTS/BNNSModels/25C56",
+        "bytes": "274038784"
+      },
+      {
+        "scope": "user.caches",
+        "kind": "folder",
+        "relativePath": "SiriTTS/BNNSModels",
+        "bytes": "274038784"
+      },
+      {
+        "scope": "user.caches",
+        "kind": "folder",
+        "relativePath": "SiriTTS",
+        "bytes": "274038784"
+      },
+      {
+        "scope": "user.caches",
+        "kind": "file",
+        "relativePath": "ms-playwright/chromium-1223/chrome-mac-arm64/Google Chrome for Testing.app/Contents/Frameworks/Google Chrome for Testing Framework.framework/Versions/148.0.7778.96/Google Chrome for Testing Framework",
+        "bytes": "228134656"
+      },
+      {
+        "scope": "user.caches",
+        "kind": "folder",
+        "relativePath": "ms-playwright/chromium_headless_shell-1223/chrome-headless-shell-mac-arm64",
+        "bytes": "199614542"
+      },
+      {
+        "scope": "user.caches",
+        "kind": "folder",
+        "relativePath": "ms-playwright/chromium_headless_shell-1223",
+        "bytes": "199614542"
+      }
+    ],
+    "partial": true,
+    "limitsHit": [
+      "max_depth"
+    ],
+    "errorCount": 12
+  },
+  "growth": {
+    "schemaVersion": 1,
+    "previousObservedAt": "2026-08-16T15:41:11.334Z",
+    "currentObservedAt": "2026-08-20T11:51:37.894Z",
+    "totals": {
+      "filesDelta": -25691,
+      "bytesDelta": "-2188923548"
+    },
+    "scopes": {
+      "user.caches": {
+        "bytesDelta": "-1881411552",
+        "filesDelta": -25720
+      },
+      "user.downloads": {
+        "bytesDelta": "-307511996",
+        "filesDelta": 29
+      },
+      "user.developer-builds": {
+        "bytesDelta": "0",
+        "filesDelta": 0
+      },
+      "user.trash": {
+        "bytesDelta": "0",
+        "filesDelta": 0
+      }
+    },
+    "candidates": [
+      {
+        "scope": "user.caches",
+        "relativePath": "pen-updater/pending/Pen-1.2.5-mac-arm64.zip",
+        "previousBytes": "0",
+        "currentBytes": "348843347",
+        "deltaBytes": "348843347"
+      },
+      {
+        "scope": "user.caches",
+        "relativePath": "pen-updater/update.zip",
+        "previousBytes": "0",
+        "currentBytes": "348843347",
+        "deltaBytes": "348843347"
+      },
+      {
+        "scope": "user.caches",
+        "relativePath": "ms-playwright/chromium-1223/chrome-mac-arm64/Google Chrome for Testing.app/Contents/Frameworks/Google Chrome for Testing Framework.framework/Versions/148.0.7778.96/Google Chrome for Testing Framework",
+        "previousBytes": "0",
+        "currentBytes": "228134656",
+        "deltaBytes": "228134656"
+      },
+      {
+        "scope": "user.caches",
+        "relativePath": "ms-playwright/chromium_headless_shell-1223/chrome-headless-shell-mac-arm64/chrome-headless-shell",
+        "previousBytes": "0",
+        "currentBytes": "157792208",
+        "deltaBytes": "157792208"
+      },
+      {
+        "scope": "user.caches",
+        "relativePath": "com.spotify.client/Data/22/2202a4ac27c075b321d9608e7653c5689a8681be.file",
+        "previousBytes": "0",
+        "currentBytes": "18791929",
+        "deltaBytes": "18791929"
+      },
+      {
+        "scope": "user.caches",
+        "relativePath": "com.spotify.client/Data/43/433fcfa9a66067015c12d4c192cb2234b3b9f14f.file",
+        "previousBytes": "0",
+        "currentBytes": "16831016",
+        "deltaBytes": "16831016"
+      },
+      {
+        "scope": "user.caches",
+        "relativePath": "com.spotify.client/Data/15/15f0f4eeabd9c0b720445a8385d17cc056b998f8.file",
+        "previousBytes": "0",
+        "currentBytes": "16830944",
+        "deltaBytes": "16830944"
+      },
+      {
+        "scope": "user.caches",
+        "relativePath": "ms-playwright/chromium-1223/chrome-mac-arm64/Google Chrome for Testing.app/Contents/Frameworks/Google Chrome for Testing Framework.framework/Versions/148.0.7778.96/Libraries/libvk_swiftshader.dylib",
+        "previousBytes": "0",
+        "currentBytes": "16524720",
+        "deltaBytes": "16524720"
+      },
+      {
+        "scope": "user.caches",
+        "relativePath": "ms-playwright/chromium_headless_shell-1223/chrome-headless-shell-mac-arm64/libvk_swiftshader.dylib",
+        "previousBytes": "0",
+        "currentBytes": "16524720",
+        "deltaBytes": "16524720"
+      },
+      {
+        "scope": "user.caches",
+        "relativePath": "ms-playwright/chromium-1223/chrome-mac-arm64/Google Chrome for Testing.app/Contents/Frameworks/Google Chrome for Testing Framework.framework/Versions/148.0.7778.96/Resources/resources.pak",
+        "previousBytes": "0",
+        "currentBytes": "12237878",
+        "deltaBytes": "12237878"
+      },
+      {
+        "scope": "user.caches",
+        "relativePath": "ms-playwright/chromium-1223/chrome-mac-arm64/Google Chrome for Testing.app/Contents/Frameworks/Google Chrome for Testing Framework.framework/Versions/148.0.7778.96/Resources/icudtl.dat",
+        "previousBytes": "0",
+        "currentBytes": "10876464",
+        "deltaBytes": "10876464"
+      },
+      {
+        "scope": "user.caches",
+        "relativePath": "ms-playwright/chromium_headless_shell-1223/chrome-headless-shell-mac-arm64/icudtl.dat",
+        "previousBytes": "0",
+        "currentBytes": "10876464",
+        "deltaBytes": "10876464"
+      },
+      {
+        "scope": "user.caches",
+        "relativePath": "com.spotify.client/Data/0b/0be71a5a40ea4acc6eda95b1a1c50b69396f28d4.file",
+        "previousBytes": "0",
+        "currentBytes": "10218892",
+        "deltaBytes": "10218892"
+      },
+      {
+        "scope": "user.caches",
+        "relativePath": "com.spotify.client/Data/e8/e8dedfce873d5c1dfdb0f5200e4b2666897c6171.file",
+        "previousBytes": "0",
+        "currentBytes": "9166343",
+        "deltaBytes": "9166343"
+      },
+      {
+        "scope": "user.caches",
+        "relativePath": "com.spotify.client/Data/9c/9ca6ecc0b94a79bed736ccd716786ad5a4d4c8df.file",
+        "previousBytes": "0",
+        "currentBytes": "7595885",
+        "deltaBytes": "7595885"
+      },
+      {
+        "scope": "user.caches",
+        "relativePath": "ms-playwright/chromium-1223/chrome-mac-arm64/Google Chrome for Testing.app/Contents/Frameworks/Google Chrome for Testing Framework.framework/Versions/148.0.7778.96/Libraries/libGLESv2.dylib",
+        "previousBytes": "0",
+        "currentBytes": "6823296",
+        "deltaBytes": "6823296"
+      },
+      {
+        "scope": "user.caches",
+        "relativePath": "ms-playwright/chromium_headless_shell-1223/chrome-headless-shell-mac-arm64/libGLESv2.dylib",
+        "previousBytes": "0",
+        "currentBytes": "6823296",
+        "deltaBytes": "6823296"
+      },
+      {
+        "scope": "user.caches",
+        "relativePath": "Google/Chrome/Default/Code Cache/wasm/2138aac54690487c_0",
+        "previousBytes": "0",
+        "currentBytes": "5089463",
+        "deltaBytes": "5089463"
+      },
+      {
+        "scope": "user.caches",
+        "relativePath": "ms-playwright/chromium_headless_shell-1223/chrome-headless-shell-mac-arm64/headless_lib_strings.pak",
+        "previousBytes": "0",
+        "currentBytes": "4249980",
+        "deltaBytes": "4249980"
+      },
+      {
+        "scope": "user.caches",
+        "relativePath": "Google/Chrome/Default/Code Cache/wasm/158739d04f3f8117_0",
+        "previousBytes": "0",
+        "currentBytes": "4242279",
+        "deltaBytes": "4242279"
+      },
+      {
+        "scope": "user.caches",
+        "relativePath": "Google/Chrome/Default/Cache/Cache_Data/cfb1a83777cd7b1b_0",
+        "previousBytes": "0",
+        "currentBytes": "4024011",
+        "deltaBytes": "4024011"
+      },
+      {
+        "scope": "user.downloads",
+        "relativePath": "Gleb's-portfolio-redesign.zip",
+        "previousBytes": "0",
+        "currentBytes": "3866841",
+        "deltaBytes": "3866841"
+      },
+      {
+        "scope": "user.caches",
+        "relativePath": "notion.id.ShipIt/ShipIt_stderr.log",
+        "previousBytes": "200942",
+        "currentBytes": "3664592",
+        "deltaBytes": "3463650"
+      },
+      {
+        "scope": "user.caches",
+        "relativePath": "Google/Chrome/Default/Code Cache/js/c51bfdbfb31af50d_0",
+        "previousBytes": "0",
+        "currentBytes": "3288872",
+        "deltaBytes": "3288872"
+      },
+      {
+        "scope": "user.caches",
+        "relativePath": "Google/Chrome/Default/Cache/Cache_Data/39bdcd79d5108694_0",
+        "previousBytes": "0",
+        "currentBytes": "2972694",
+        "deltaBytes": "2972694"
+      }
+    ],
+    "candidateCount": 4078
+  },
+  "preview": {
+    "schemaVersion": 1,
+    "generatedFrom": "2026-08-20T11:51:37.894Z",
+    "previewRef": "sha256:08407faaf71a9cbe2ca3fbd2b211b48cae649981bca5170f5e58745fa653131a",
+    "estimatedBytes": "3834005256",
+    "candidates": [
+      {
+        "scope": "user.caches",
+        "kind": "folder",
+        "relativePath": "pen-updater",
+        "bytes": "697686863"
+      },
+      {
+        "scope": "user.downloads",
+        "kind": "folder",
+        "relativePath": "gdd-reels",
+        "bytes": "672418192"
+      },
+      {
+        "scope": "user.caches",
+        "kind": "folder",
+        "relativePath": "ms-playwright",
+        "bytes": "536541074"
+      },
+      {
+        "scope": "user.caches",
+        "kind": "folder",
+        "relativePath": "SiriTTS/BNNSModels/25C56",
+        "bytes": "274038784"
+      },
+      {
+        "scope": "user.caches",
+        "kind": "folder",
+        "relativePath": "SiriTTS/BNNSModels",
+        "bytes": "274038784"
+      },
+      {
+        "scope": "user.caches",
+        "kind": "folder",
+        "relativePath": "SiriTTS",
+        "bytes": "274038784"
+      },
+      {
+        "scope": "user.caches",
+        "kind": "folder",
+        "relativePath": "Google/Chrome/Default",
+        "bytes": "139095830"
+      },
+      {
+        "scope": "user.caches",
+        "kind": "folder",
+        "relativePath": "Google/Chrome",
+        "bytes": "139095830"
+      },
+      {
+        "scope": "user.caches",
+        "kind": "folder",
+        "relativePath": "Google",
+        "bytes": "139095830"
+      },
+      {
+        "scope": "user.downloads",
+        "kind": "file",
+        "relativePath": "riverside_magic_episode_screenshare.mp4",
+        "bytes": "99174638"
+      },
+      {
+        "scope": "user.downloads",
+        "kind": "file",
+        "relativePath": "riverside_gleb_— take 02_gleb_kalinin's stud.mp4",
+        "bytes": "89884689"
+      },
+      {
+        "scope": "user.caches",
+        "kind": "folder",
+        "relativePath": "com.spotify.client",
+        "bytes": "86338022"
+      },
+      {
+        "scope": "user.caches",
+        "kind": "folder",
+        "relativePath": "ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4",
+        "bytes": "73696536"
+      },
+      {
+        "scope": "user.caches",
+        "kind": "folder",
+        "relativePath": "ort.pyke.io/dfbin/aarch64-apple-darwin",
+        "bytes": "73696536"
+      },
+      {
+        "scope": "user.caches",
+        "kind": "folder",
+        "relativePath": "ort.pyke.io/dfbin",
+        "bytes": "73696536"
+      },
+      {
+        "scope": "user.caches",
+        "kind": "folder",
+        "relativePath": "ort.pyke.io",
+        "bytes": "73696536"
+      },
+      {
+        "scope": "user.caches",
+        "kind": "folder",
+        "relativePath": "node-gyp/22.22.3",
+        "bytes": "58885896"
+      },
+      {
+        "scope": "user.caches",
+        "kind": "folder",
+        "relativePath": "node-gyp",
+        "bytes": "58885896"
+      }
+    ]
+  }
+}

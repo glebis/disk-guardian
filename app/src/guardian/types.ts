@@ -69,8 +69,27 @@ export interface DiagnosticsSnapshot {
     limitsHit: string[];
     errorCount: number;
   };
-  growth: unknown | null;
+  growth: DiagnosticsGrowth | null;
   preview: unknown;
+}
+
+/** Wire shape of the service's bounded growth comparison (src/diagnostics.js). */
+export interface DiagnosticsGrowth {
+  schemaVersion: 1;
+  previousObservedAt: string;
+  currentObservedAt: string;
+  totals: { filesDelta: number; bytesDelta: string };
+  /** Exact per-scope deltas from the reports' own totals. */
+  scopes: Record<string, { bytesDelta: string; filesDelta: number }>;
+  /** Top growers only — capped by the service at MAX_GROWTH_CANDIDATES. */
+  candidates: Array<{
+    scope: string;
+    relativePath: string;
+    previousBytes: string;
+    currentBytes: string;
+    deltaBytes: string;
+  }>;
+  candidateCount: number;
 }
 
 /** One candidate the user checked in the Sources view. Never an absolute path. */

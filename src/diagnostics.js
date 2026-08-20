@@ -13,6 +13,12 @@ const SCOPE_PATHS = Object.freeze({
 });
 const LIMIT_CODES = new Set(['max_files', 'max_depth', 'max_duration']);
 export const DIAGNOSTIC_SCOPE_IDS = Object.freeze(Object.keys(SCOPE_PATHS));
+/**
+ * Growth candidates travel over the local IPC socket inside get_diagnostics.
+ * An unbounded list of growers made that response several megabytes on real
+ * disks; the wire needs the top growers, not every one of them.
+ */
+export const MAX_GROWTH_CANDIDATES = 25;
 const LOG_QUEUES = new Map();
 
 function compareText(left, right) {
@@ -334,10 +340,11 @@ export class SafeDiagnosticsScanner {
     };
   }
 
-  compareGrowth(previous, current) {
+  compareGrowth(previous, current, { limit = MAX_GROWTH_CANDIDATES } = {}) {
     if (!previous || !current || previous.schemaVersion !== 1 || current.schemaVersion !== 1) {
       throw new TypeError('two diagnostic reports are required');
     }
+    requirePositiveInteger(limit, 'limit');
     const previousScopes = previous.scopes.map(({ id }) => id).sort(compareText);
     const currentScopes = current.scopes.map(({ id }) => id).sort(compareText);
     if (JSON.stringify(previousScopes) !== JSON.stringify(currentScopes)) {
@@ -366,6 +373,17 @@ export class SafeDiagnosticsScanner {
       if (byteOrder !== 0n) return byteOrder > 0n ? 1 : -1;
       return compareText(`${left.scope}/${left.relativePath}`, `${right.scope}/${right.relativePath}`);
     });
+    // Exact per-scope deltas from the reports' own totals — bounded by the
+    // fixed scope count, unlike the per-entry candidate list.
+    const previousByScope = new Map(previous.scopes.map((scope) => [scope.id, scope]));
+    const scopes = {};
+    for (const scope of current.scopes) {
+      const before = previousByScope.get(scope.id);
+      scopes[scope.id] = {
+        bytesDelta: String(BigInt(scope.bytes) - BigInt(before?.bytes ?? '0')),
+        filesDelta: scope.files - (before?.files ?? 0),
+      };
+    }
     return {
       schemaVersion: 1,
       previousObservedAt: previous.observedAt,
@@ -374,7 +392,9 @@ export class SafeDiagnosticsScanner {
         filesDelta: current.totals.files - previous.totals.files,
         bytesDelta: String(BigInt(current.totals.bytes) - BigInt(previous.totals.bytes)),
       },
-      candidates,
+      scopes,
+      candidates: candidates.slice(0, limit),
+      candidateCount: candidates.length,
     };
   }
 }

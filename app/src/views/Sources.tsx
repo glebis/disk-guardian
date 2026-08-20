@@ -4,17 +4,12 @@ import { useGuardianResource } from "../guardian";
 import { groupCandidates, truncateMiddle } from "../guardian/grouping";
 import { stopReasonSentence, unreadableEntries } from "../strings";
 import { formatBytes, formatTimestamp, parseBytes } from "../guardian/format";
-import type { DiagnosticsSnapshot } from "../guardian/types";
+import type { DiagnosticsGrowth, DiagnosticsSnapshot } from "../guardian/types";
 
-interface Growth {
-  comparedTo?: string;
-  deltas?: Record<string, string>;
-}
-
-function readGrowth(snapshot: DiagnosticsSnapshot): Growth | null {
+function readGrowth(snapshot: DiagnosticsSnapshot): DiagnosticsGrowth | null {
   const growth = snapshot.growth;
   if (!growth || typeof growth !== "object") return null;
-  return growth as Growth;
+  return growth;
 }
 
 function Sources({ onOpenCleanupReview }: { onOpenCleanupReview: () => void }) {
@@ -115,11 +110,11 @@ function Sources({ onOpenCleanupReview }: { onOpenCleanupReview: () => void }) {
             {SCOPE_LABELS[group.scope] ?? group.scope} · {formatBytes(group.totalBytes)} observed
           </h3>
           {(() => {
-            const delta = growth?.deltas?.[group.scope];
+            const delta = growth?.scopes?.[group.scope]?.bytesDelta;
             return delta && parseBytes(delta) > 0n ? (
               <p className="scope-group-growth">
                 +{formatBytes(delta)} since{" "}
-                {growth?.comparedTo ? formatTimestamp(growth.comparedTo) : "the prior scan"}
+                {growth?.previousObservedAt ? formatTimestamp(growth.previousObservedAt) : "the prior scan"}
               </p>
             ) : null;
           })()}

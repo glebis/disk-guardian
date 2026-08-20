@@ -286,11 +286,18 @@ export class MockGuardianClient implements GuardianClient {
         errorCount: 2,
       },
       growth: {
-        comparedTo: iso(-90_000_000, this.baseline),
-        deltas: {
-          "user.developer-builds": "92000000",
-          "user.caches": "31000000",
+        schemaVersion: 1,
+        previousObservedAt: iso(-90_000_000, this.baseline),
+        currentObservedAt: iso(0, this.baseline),
+        totals: { filesDelta: 12, bytesDelta: "123000000" },
+        scopes: {
+          "user.caches": { bytesDelta: "31000000", filesDelta: 2 },
+          "user.developer-builds": { bytesDelta: "92000000", filesDelta: 10 },
+          "user.downloads": { bytesDelta: "0", filesDelta: 0 },
+          "user.trash": { bytesDelta: "0", filesDelta: 0 },
         },
+        candidates: [],
+        candidateCount: 0,
       },
       preview: null,
     };

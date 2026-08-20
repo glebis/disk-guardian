@@ -303,6 +303,10 @@ test('SafeDiagnosticsScanner compares growth across two scans deterministically'
   const growth = scanner.compareGrowth(previous, current);
 
   assert.deepEqual(growth.totals, { filesDelta: 1, bytesDelta: '12' });
+  assert.deepEqual(growth.scopes, {
+    'user.downloads': { bytesDelta: '12', filesDelta: 1 },
+  });
+  assert.equal(growth.candidateCount, 2);
   assert.deepEqual(growth.candidates, [
     {
       scope: 'user.downloads',
@@ -319,6 +323,12 @@ test('SafeDiagnosticsScanner compares growth across two scans deterministically'
       deltaBytes: '5',
     },
   ]);
+
+  // The wire cap keeps the top growers and still reports the true total.
+  const capped = scanner.compareGrowth(previous, current, { limit: 1 });
+  assert.equal(capped.candidateCount, 2);
+  assert.equal(capped.candidates.length, 1);
+  assert.equal(capped.candidates[0].relativePath, 'new.bin');
 });
 
 test('DiagnosticReportLog durably appends ordered owner-only NDJSON and reopens it', async (t) => {
